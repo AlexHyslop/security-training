@@ -10,7 +10,7 @@ export default async function BrandingPage() {
   return (
     <div className="flex max-w-xl flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold">Branding</h1>
+        <h1 className="text-2xl font-light tracking-[-0.02em]">Branding</h1>
         <p className="text-sm text-muted">
           Set here, the colour applies to {actor.tenantName} and everything beneath it, unless
           a level below sets its own. Lock it to stop levels below changing it.

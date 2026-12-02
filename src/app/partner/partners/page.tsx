@@ -21,7 +21,7 @@ export default async function PartnersPage() {
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold">Partners</h1>
+        <h1 className="text-2xl font-light tracking-[-0.02em]">Partners</h1>
         <p className="text-sm text-muted">Distributors and MSPs beneath {actor.tenantName}.</p>
       </div>
 

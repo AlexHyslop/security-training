@@ -1,3 +1,5 @@
+import { Mark } from "@/components/site/chrome";
+import { PRODUCT_NAME } from "@/lib/brand";
 import type { Metadata } from "next";
 import { ActionForm, fieldClass, labelClass } from "@/components/action-form";
 import { previewInvitation } from "@/lib/invitations";
@@ -15,12 +17,16 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
   const invite = await previewInvitation(token);
 
   return (
+    <div className="min-h-screen bg-night">
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6">
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-bold text-accent">Security Training</span>
-        <h1 className="text-2xl font-bold">{invite ? `Join ${invite.tenantName}` : "Invitation not valid"}</h1>
+        <span className="flex items-center gap-2 text-paper">
+          <Mark className="h-6 w-6" />
+          <span className="text-sm font-semibold tracking-tight">{PRODUCT_NAME}</span>
+        </span>
+        <h1 className="mt-6 text-3xl font-light tracking-[-0.025em] text-paper">{invite ? `Join ${invite.tenantName}` : "Invitation not valid"}</h1>
       </div>
-      <div className="rounded-xl border border-line bg-surface p-6">
+      <div className="chamfer bg-surface p-6">
         {invite ? (
           <ActionForm action={acceptInvitationAction} submitLabel="Create account" pendingLabel="Creating…">
             <input type="hidden" name="token" value={token} />
@@ -64,5 +70,6 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
         )}
       </div>
     </main>
+    </div>
   );
 }

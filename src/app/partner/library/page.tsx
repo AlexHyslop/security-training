@@ -9,7 +9,7 @@ export default async function LibraryPage() {
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold">Library</h1>
+        <h1 className="text-2xl font-light tracking-[-0.02em]">Library</h1>
         <p className="text-sm text-muted">
           Courses available to {actor.tenantName} and the customers beneath it. Courses made at a higher level are
           inherited. These are placeholder courses until the real content is loaded.

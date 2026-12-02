@@ -17,7 +17,7 @@ export default async function CoursePreviewPage({ params }: { params: Promise<{ 
         <Link href="/partner/library" className="text-sm text-muted hover:underline">
           ← Library
         </Link>
-        <h1 className="mt-2 text-xl font-bold">{course.title}</h1>
+        <h1 className="mt-2 text-2xl font-light tracking-[-0.02em]">{course.title}</h1>
         <p className="text-sm text-muted">
           {course.summary} From {course.ownerName}. Pass mark {course.passMark}%.
         </p>

@@ -15,7 +15,7 @@ export default async function TeamPage() {
   return (
     <div className="flex max-w-5xl flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold">Team</h1>
+        <h1 className="text-2xl font-light tracking-[-0.02em]">Team</h1>
         <p className="text-sm text-muted">Admins at {actor.tenantName} and the partners beneath it.</p>
       </div>
 

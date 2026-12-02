@@ -51,7 +51,7 @@ export function ActionForm({
           disabled={pending}
           className={
             tone === "primary"
-              ? "h-10 rounded-full bg-accent px-5 text-sm font-semibold text-white disabled:opacity-60"
+              ? "h-10 chamfer-sm bg-accent px-5 text-sm font-semibold text-white disabled:opacity-60"
               : "h-10 rounded-full border border-line px-5 text-sm font-semibold hover:bg-chip disabled:opacity-60"
           }
         >

@@ -1,20 +1,78 @@
 @import "tailwindcss";
 
 /*
- * The only stylesheet in the app. It defines the theme tokens Tailwind reads;
- * everything else is utility classes. --tenant-accent is set per tenant at runtime.
+ * The only stylesheet in the app and the marketing site. It defines the shared theme
+ * tokens Tailwind reads, two corner utilities and the few keyframes; everything else is
+ * utility classes. --tenant-accent is set per tenant at runtime.
+ *
+ * Palette (shared by site and app):
+ *   night  #0e1726  inbox-at-night navy: site background, console frame
+ *   panel  #152036  raised surfaces on night
+ *   rim    #26334d  hairlines on night
+ *   paper  #eef2f7  text on night; app canvas
+ *   fog    #93a0b8  secondary text on night
+ *   signal #5ee6b5  brand / action on night
+ *   flag   #ff7a66  only for the tells in a phishing email
  */
 :root {
-  --tenant-accent: #0f766e;
+  --tenant-accent: #0b8a6a;
 }
 
 @theme inline {
   --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
-  --color-canvas: #f3f5f8;
+  --font-mono: var(--font-code), ui-monospace, SFMono-Regular, monospace;
+
+  --color-night: #0e1726;
+  --color-panel: #152036;
+  --color-rim: #26334d;
+  --color-paper: #eef2f7;
+  --color-fog: #93a0b8;
+  --color-signal: #5ee6b5;
+  --color-flag: #ff7a66;
+
+  /* App surfaces (light content area inside the dark frame). */
+  --color-canvas: #eef2f7;
   --color-surface: #ffffff;
-  --color-line: #e3e7ee;
-  --color-chip: #e8ecf2;
-  --color-ink: #2e3442;
-  --color-muted: #6b7385;
+  --color-line: #dce3ec;
+  --color-chip: #e6ebf2;
+  --color-ink: #0e1726;
+  --color-muted: #5d6a80;
   --color-accent: var(--tenant-accent);
+}
+
+/* Cut top-left and bottom-right corners: the shared panel shape. */
+@utility chamfer {
+  clip-path: polygon(20px 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%, 0 20px);
+}
+@utility chamfer-sm {
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+/* A tell in the demo email being pointed out. */
+@keyframes tell-in {
+  from {
+    background-size: 0% 100%;
+  }
+  to {
+    background-size: 100% 100%;
+  }
+}
+
+.tell {
+  background-image: linear-gradient(color-mix(in oklab, var(--color-flag) 22%, transparent), color-mix(in oklab, var(--color-flag) 22%, transparent));
+  background-repeat: no-repeat;
+  background-size: 0% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  transition: background-size 0.5s ease, box-shadow 0.3s ease;
+}
+.tell[data-on="true"] {
+  background-size: 100% 100%;
+  box-shadow: inset 0 -2px 0 var(--color-flag);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tell {
+    transition: none;
+  }
 }

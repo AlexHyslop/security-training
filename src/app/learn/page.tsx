@@ -12,7 +12,7 @@ export default async function LearnerHome() {
 
   return (
     <LearnerFrame accent={accent} customerName={session.customerName}>
-      <h1 className="text-2xl font-bold">Hello {session.name}</h1>
+      <h1 className="text-3xl font-light tracking-[-0.025em]">Hello {session.name}</h1>
       <p className="mt-1 text-muted">Your security training from {session.customerName}.</p>
       <ul className="mt-8 flex flex-col gap-4">
         {items.length === 0 ? <li className="text-muted">Nothing to do right now.</li> : null}
@@ -37,7 +37,7 @@ export default async function LearnerHome() {
               ) : (
                 <Link
                   href={`/learn/course/${e.id}`}
-                  className="inline-flex h-10 items-center rounded-full bg-accent px-5 text-sm font-semibold text-white"
+                  className="inline-flex h-10 items-center chamfer-sm bg-accent px-5 text-sm font-semibold text-white"
                 >
                   {e.status === "in_progress" ? "Continue" : "Start"}
                 </Link>

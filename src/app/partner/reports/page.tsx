@@ -15,7 +15,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     <div className="flex max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold">Reports</h1>
+          <h1 className="text-2xl font-light tracking-[-0.02em]">Reports</h1>
           <p className="text-sm text-muted">Training across every customer beneath {actor.tenantName}, {monthLabel(month)}.</p>
         </div>
         <MonthPicker month={month} action="/partner/reports" />

@@ -48,10 +48,10 @@ export default async function PartnerLayout({ children }: { children: ReactNode 
         nav={nav}
         account={
           <form action={signOut} className="flex items-center gap-3 text-sm">
-            <span className="hidden text-muted sm:inline">{actor.email}</span>
+            <span className="hidden text-fog sm:inline">{actor.email}</span>
             <button
               type="submit"
-              className="rounded-full border border-line px-3 py-1 font-medium hover:bg-chip"
+              className="rounded-md border border-rim px-3 py-1 font-medium text-paper hover:bg-panel focus-visible:outline-2 focus-visible:outline-signal"
             >
               Sign out
             </button>

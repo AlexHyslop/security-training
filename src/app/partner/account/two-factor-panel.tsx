@@ -6,7 +6,7 @@ import { authClient } from "@/lib/auth-client";
 
 const field =
   "h-11 rounded-lg border border-line bg-surface px-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20";
-const primary = "h-10 rounded-full bg-accent px-5 text-sm font-semibold text-white disabled:opacity-60";
+const primary = "h-10 chamfer-sm bg-accent px-5 text-sm font-semibold text-white disabled:opacity-60";
 const secondary = "h-10 rounded-full border border-line px-5 text-sm font-semibold hover:bg-chip disabled:opacity-60";
 
 type Setup = { totpURI: string; backupCodes: string[] };

@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { Mark } from "@/components/site/chrome";
+import { PRODUCT_NAME } from "@/lib/brand";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { hasDatabase } from "@/db";
@@ -48,12 +51,17 @@ export default async function SignInPage({
 
 function Frame({ children }: { children: ReactNode }) {
   return (
+    <div className="min-h-screen bg-night">
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-8 px-6">
       <div className="flex flex-col gap-1">
-        <span className="text-sm font-bold text-accent">Security Training</span>
-        <h1 className="text-2xl font-bold">Sign in</h1>
+        <Link href="/" className="flex items-center gap-2 text-paper">
+          <Mark className="h-6 w-6" />
+          <span className="text-sm font-semibold tracking-tight">{PRODUCT_NAME}</span>
+        </Link>
+        <h1 className="mt-6 text-3xl font-light tracking-[-0.025em] text-paper">Sign in</h1>
       </div>
-      <div className="rounded-xl border border-line bg-surface p-6">{children}</div>
+      <div className="chamfer bg-surface p-6">{children}</div>
     </main>
+    </div>
   );
 }

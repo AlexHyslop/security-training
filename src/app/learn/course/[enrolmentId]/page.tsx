@@ -21,13 +21,13 @@ export default async function CoursePage({ params }: { params: Promise<{ enrolme
       <Link href="/learn" className="text-sm text-muted hover:underline">
         ← Your training
       </Link>
-      <h1 className="mt-2 text-2xl font-bold">{enrolment.course}</h1>
+      <h1 className="mt-2 text-3xl font-light tracking-[-0.025em]">{enrolment.course}</h1>
 
       <ol className="mt-6 flex flex-wrap gap-2 text-xs font-semibold">
         {modules.map((m, i) => (
           <li
             key={m.position}
-            className={i < enrolment.modulesDone ? "rounded-full bg-accent px-3 py-1 text-white" : i + 1 === step ? "rounded-full border border-accent px-3 py-1 text-accent" : "rounded-full bg-chip px-3 py-1 text-muted"}
+            className={i < enrolment.modulesDone ? "chamfer-sm bg-accent px-3 py-1 text-white" : i + 1 === step ? "rounded-full border border-accent px-3 py-1 text-accent" : "rounded-full bg-chip px-3 py-1 text-muted"}
           >
             {i + 1}. {m.title}
           </li>
@@ -41,7 +41,7 @@ export default async function CoursePage({ params }: { params: Promise<{ enrolme
         {enrolment.status === "completed" ? (
           <div className="flex flex-col gap-4">
             <p className="text-lg">You have completed this course.</p>
-            <Link href={`/learn/certificate/${enrolment.id}`} className="inline-flex h-10 w-fit items-center rounded-full bg-accent px-5 text-sm font-semibold text-white">
+            <Link href={`/learn/certificate/${enrolment.id}`} className="inline-flex h-10 w-fit items-center chamfer-sm bg-accent px-5 text-sm font-semibold text-white">
               View your certificate
             </Link>
           </div>
@@ -52,7 +52,7 @@ export default async function CoursePage({ params }: { params: Promise<{ enrolme
             <form action={completeModuleAction} className="mt-8">
               <input type="hidden" name="enrolmentId" value={enrolment.id} />
               <input type="hidden" name="position" value={current.position} />
-              <button type="submit" className="h-11 rounded-full bg-accent px-6 text-sm font-semibold text-white">
+              <button type="submit" className="h-11 chamfer-sm bg-accent px-6 text-sm font-semibold text-white">
                 {enrolment.modulesDone + 1 < modules.length ? "Next" : "On to the quiz"}
               </button>
             </form>

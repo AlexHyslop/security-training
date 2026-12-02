@@ -20,7 +20,7 @@ export function Quiz({
         <p role="status" className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 text-emerald-900">
           Well done: you scored {result.score}% and passed.
         </p>
-        <Link href={`/learn/certificate/${enrolmentId}`} className="inline-flex h-10 w-fit items-center rounded-full bg-accent px-5 text-sm font-semibold text-white">
+        <Link href={`/learn/certificate/${enrolmentId}`} className="inline-flex h-10 w-fit items-center chamfer-sm bg-accent px-5 text-sm font-semibold text-white">
           View your certificate
         </Link>
       </div>
@@ -60,7 +60,7 @@ export function Quiz({
         </fieldset>
       ))}
       <div>
-        <button type="submit" disabled={pending} className="h-11 rounded-full bg-accent px-6 text-sm font-semibold text-white disabled:opacity-60">
+        <button type="submit" disabled={pending} className="h-11 chamfer-sm bg-accent px-6 text-sm font-semibold text-white disabled:opacity-60">
           {pending ? "Marking…" : result ? "Try again" : "Submit answers"}
         </button>
       </div>

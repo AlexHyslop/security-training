@@ -22,7 +22,7 @@ export function CustomerHeader({
       <Link href="/partner/customers" className="text-sm text-muted hover:underline">
         ← Customers
       </Link>
-      <h1 className="text-xl font-bold">{name}</h1>
+      <h1 className="text-2xl font-light tracking-[-0.02em]">{name}</h1>
       <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
         {tabs.map((t) => (
           <Link

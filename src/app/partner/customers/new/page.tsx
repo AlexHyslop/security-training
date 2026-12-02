@@ -15,7 +15,7 @@ export default async function NewCustomerPage() {
         <Link href="/partner/customers" className="text-sm text-muted hover:underline">
           ← Customers
         </Link>
-        <h1 className="mt-2 text-xl font-bold">Add customer</h1>
+        <h1 className="mt-2 text-2xl font-light tracking-[-0.02em]">Add customer</h1>
       </div>
 
       {parents.length === 0 ? (

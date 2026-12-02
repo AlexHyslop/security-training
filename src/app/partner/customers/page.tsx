@@ -29,7 +29,7 @@ export default async function CustomersPage() {
     <div className="flex max-w-6xl flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-        <h1 className="text-xl font-bold">Customers</h1>
+        <h1 className="text-2xl font-light tracking-[-0.02em]">Customers</h1>
         <p className="text-sm text-muted">
           {customers.length} {customers.length === 1 ? "customer" : "customers"}{" "}
           beneath {actor.tenantName}. Click rate covers simulations sent in the last 90 days.
@@ -37,7 +37,7 @@ export default async function CustomersPage() {
         </div>
         <Link
           href="/partner/customers/new"
-          className="inline-flex h-10 shrink-0 items-center rounded-full bg-accent px-5 text-sm font-semibold text-white"
+          className="inline-flex h-10 shrink-0 items-center chamfer-sm bg-accent px-5 text-sm font-semibold text-white"
         >
           Add customer
         </Link>

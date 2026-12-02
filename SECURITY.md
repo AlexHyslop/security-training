@@ -36,6 +36,13 @@ requirement of every change, not a later phase.**
    server logs.
 10. **UK data.** Nothing that holds personal data is added in a region outside the UK
     without it being written down in the build plan first.
+11. **Public marketing pages** (`src/app/(site)`). Static, no sign-in, no forms, no
+    third-party scripts, fonts or trackers; nothing on them collects personal data. A
+    form added later needs server-side validation, rate limiting and a stated purpose.
+    Pages holding a secret in their URL (invitations, learner links) never link out to
+    other pages, so the secret cannot travel in a Referer header.
+12. **Phishing practice pages** (`src/app/p`) never use the product's own name, logo or
+    styling.
 
 ## Checklist for each pull request
 

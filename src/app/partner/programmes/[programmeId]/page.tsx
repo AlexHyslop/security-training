@@ -21,7 +21,7 @@ export default async function ApplyProgrammePage({ params }: { params: Promise<{
         <Link href="/partner/programmes" className="text-sm text-muted hover:underline">
           ← Programmes
         </Link>
-        <h1 className="mt-2 text-xl font-bold">{programme.name}</h1>
+        <h1 className="mt-2 text-2xl font-light tracking-[-0.02em]">{programme.name}</h1>
         <p className="text-sm text-muted">{programme.description}</p>
       </div>
       <YearGrid items={programme.items} />

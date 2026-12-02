@@ -16,7 +16,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
     <div className="flex max-w-5xl flex-col gap-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-xl font-bold">Usage statement</h1>
+          <h1 className="text-2xl font-light tracking-[-0.02em]">Usage statement</h1>
           <p className="text-sm text-muted">
             Active people in training, counted at the start of {monthLabel(month)}. Trials and NFR are not billable.
           </p>

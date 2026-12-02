@@ -12,7 +12,7 @@ export default async function ProgrammesPage() {
   return (
     <div className="flex max-w-6xl flex-col gap-6">
       <div>
-        <h1 className="text-xl font-bold">Programmes</h1>
+        <h1 className="text-2xl font-light tracking-[-0.02em]">Programmes</h1>
         <p className="text-sm text-muted">
           A year of training. Apply one to many customers at once; each course is assigned when its month arrives.
         </p>
@@ -28,7 +28,7 @@ export default async function ProgrammesPage() {
             </div>
             <Link
               href={`/partner/programmes/${p.id}`}
-              className="inline-flex h-10 shrink-0 items-center rounded-full bg-accent px-5 text-sm font-semibold text-white"
+              className="inline-flex h-10 shrink-0 items-center chamfer-sm bg-accent px-5 text-sm font-semibold text-white"
             >
               Apply to customers
             </Link>
