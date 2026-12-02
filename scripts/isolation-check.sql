@@ -24,7 +24,8 @@ BEGIN
   FOR actor IN SELECT "id", "name", "level" FROM "tenants" ORDER BY "level", "name" LOOP
 
     -- Tenant-owned tables: exactly the rows in the actor's subtree.
-    FOREACH tbl IN ARRAY ARRAY['licences', 'usage_snapshots', 'memberships', 'invitations'] LOOP
+    FOREACH tbl IN ARRAY ARRAY['licences', 'usage_snapshots', 'memberships', 'invitations',
+                                'learners', 'assignments', 'enrolments', 'quiz_attempts', 'learner_links'] LOOP
       EXECUTE format(
         'SELECT count(*) FROM %I x JOIN tenant_ancestors a ON a.descendant_id = x.tenant_id WHERE a.ancestor_id = $1',
         tbl) INTO expected USING actor."id";
@@ -70,6 +71,23 @@ BEGIN
       failures := failures || format('%s sees %s settings (expected %s)', actor."name", visible, expected);
     END IF;
 
+    -- Training library: own subtree plus inherited from above, never sideways.
+    FOREACH tbl IN ARRAY ARRAY['courses', 'course_modules', 'quiz_questions'] LOOP
+      EXECUTE format(
+        'SELECT count(*) FROM %I x WHERE EXISTS (SELECT 1 FROM tenant_ancestors a
+           WHERE (a.ancestor_id = $1 AND a.descendant_id = x.owner_tenant_id)
+              OR (a.descendant_id = $1 AND a.ancestor_id = x.owner_tenant_id))', tbl)
+        INTO expected USING actor."id";
+      SET LOCAL ROLE app_runtime;
+      PERFORM set_config('app.actor_tenant', actor."id"::text, true);
+      EXECUTE format('SELECT count(*) FROM %I', tbl) INTO visible;
+      RESET ROLE;
+      checks := checks + 1;
+      IF visible <> expected THEN
+        failures := failures || format('%s sees %s %s rows (expected %s)', actor."name", visible, tbl, expected);
+      END IF;
+    END LOOP;
+
     -- Writes into any tenant outside the actor's subtree must be refused.
     FOR other IN
       SELECT t."id", t."name" FROM "tenants" t
@@ -81,7 +99,23 @@ BEGIN
 
       -- Each attempt runs in its own sub-transaction and is always undone, so a
       -- leak is reported clearly and cannot affect the checks that follow.
-      checks := checks + 5;
+      checks := checks + 7;
+      BEGIN
+        INSERT INTO "learners" ("tenant_id", "email", "name")
+          VALUES (other."id", 'isolation-check@example.invalid', 'isolation-check');
+        failures := failures || format('%s could add a learner to %s', actor."name", other."name");
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN insufficient_privilege OR check_violation OR raise_exception THEN NULL;
+      END;
+
+      BEGIN
+        INSERT INTO "courses" ("owner_tenant_id", "title")
+          VALUES (other."id", 'isolation-check');
+        failures := failures || format('%s could add a course owned by %s', actor."name", other."name");
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+      END;
+
       BEGIN
         INSERT INTO "licences" ("tenant_id", "product", "state", "starts_on")
           VALUES (other."id", 'isolation-check', 'paid', current_date);
@@ -151,6 +185,46 @@ BEGIN
       END;
       RESET ROLE;
     END IF;
+  END LOOP;
+
+  -- Two customers of the same MSP: their training data must never be linked together.
+  FOR actor IN
+    SELECT p."id" AS msp_id, p."name" AS msp_name, a."id" AS cust_a, b."id" AS cust_b
+    FROM "tenants" p
+    JOIN "tenants" a ON a."parent_id" = p."id" AND a."level" = 'customer'
+    JOIN "tenants" b ON b."parent_id" = p."id" AND b."level" = 'customer' AND b."id" <> a."id"
+    WHERE p."level" = 'msp'
+  LOOP
+    SET LOCAL ROLE app_runtime;
+    PERFORM set_config('app.actor_tenant', actor.msp_id::text, true);
+    checks := checks + 2;
+    BEGIN
+      -- A learner of customer A enrolled on customer B's assignment.
+      INSERT INTO "enrolments" ("tenant_id", "assignment_id", "learner_id")
+      SELECT actor.cust_b, s."id", l."id"
+      FROM "assignments" s, "learners" l
+      WHERE s."tenant_id" = actor.cust_b AND l."tenant_id" = actor.cust_a
+      LIMIT 1;
+      GET DIAGNOSTICS n = ROW_COUNT;
+      IF n > 0 THEN
+        failures := failures || format('%s could enrol one customer''s learner on another customer''s course', actor.msp_name);
+      END IF;
+      RAISE EXCEPTION 'undo';
+    EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+    END;
+    BEGIN
+      -- An access link pointing at another customer's learner.
+      INSERT INTO "learner_links" ("tenant_id", "learner_id", "token_hash", "expires_at")
+      SELECT actor.cust_b, l."id", 'isolation-check', now() + interval '1 day'
+      FROM "learners" l WHERE l."tenant_id" = actor.cust_a LIMIT 1;
+      GET DIAGNOSTICS n = ROW_COUNT;
+      IF n > 0 THEN
+        failures := failures || format('%s could link one customer''s learner to another customer', actor.msp_name);
+      END IF;
+      RAISE EXCEPTION 'undo';
+    EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+    END;
+    RESET ROLE;
   END LOOP;
 
   -- Without an actor set, the runtime role sees nothing at all.

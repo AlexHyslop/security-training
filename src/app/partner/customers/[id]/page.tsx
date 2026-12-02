@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { setLicenceAction } from "@/app/partner/actions";
 import { ActionForm, fieldClass, labelClass } from "@/components/action-form";
+import { CustomerHeader } from "@/components/customer-tabs";
 import { daysUntil } from "@/lib/customers";
 import { requireActor } from "@/lib/session";
 import { getCustomer, recentAudit } from "@/lib/tenants";
@@ -12,6 +12,14 @@ const licenceLabel = { trial: "Trial", nfr: "NFR", paid: "Paid", suspended: "Sus
 const actionLabel: Record<string, string> = {
   "tenant.created": "Customer created",
   "licence.changed": "Licence changed",
+  "learner.added": "Person added",
+  "learners.imported": "People imported",
+  "learner.archived": "Person archived",
+  "learner.restored": "Person restored",
+  "learner.link_issued": "Personal link created",
+  "assignment.created": "Course assigned",
+  "assignment.emailed": "Course emailed",
+  "training.completed": "Course completed",
 };
 
 export default async function CustomerPage({ params }: { params: Promise<{ id: string }> }) {
@@ -34,11 +42,8 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
   return (
     <div className="flex max-w-3xl flex-col gap-6">
       <div>
-        <Link href="/partner/customers" className="text-sm text-muted hover:underline">
-          ← Customers
-        </Link>
-        <h1 className="mt-2 text-xl font-bold">{customer.name}</h1>
-        <p className="text-sm text-muted">
+        <CustomerHeader id={customer.id} name={customer.name} active="" />
+        <p className="mt-3 text-sm text-muted">
           {customer.partnerName ? `Managed by ${customer.partnerName}. ` : ""}
           Added {customer.createdAt.toLocaleDateString("en-GB")}.
         </p>

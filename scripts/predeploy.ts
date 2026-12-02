@@ -153,6 +153,7 @@ async function seedAdmin(pool: Pool) {
 async function checkAppLayer(pool: Pool) {
   const { listCustomers } = await import("../src/lib/customers");
   const { canAccessTenant } = await import("../src/lib/tenancy");
+  const { listLearners } = await import("../src/lib/training");
 
   const tenantRows = await pool.query<{ id: string; name: string; level: string }>(
     "SELECT id, name, level FROM tenants",
@@ -185,6 +186,20 @@ async function checkAppLayer(pool: Pool) {
       failures.push(`${t.name}: Customers page lists ${got.length}, expected ${expected.length}`);
     }
     for (const other of tenantRows.rows) {
+      if (other.level === "customer") {
+        // Training data: the People list must open only for customers beneath the actor.
+        checks++;
+        let opened = false;
+        try {
+          await listLearners(actor, other.id);
+          opened = true;
+        } catch {
+          opened = false;
+        }
+        if (opened !== mine.has(other.id)) {
+          failures.push(`${t.name} → ${other.name}: people list ${opened ? "opened" : "refused"}, expected the opposite`);
+        }
+      }
       checks++;
       const allowed = await canAccessTenant(actor, other.id);
       if (allowed !== mine.has(other.id)) {

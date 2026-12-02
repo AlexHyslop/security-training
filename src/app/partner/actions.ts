@@ -11,6 +11,15 @@ import {
   revokeInvitation,
 } from "@/lib/invitations";
 import { requireActor } from "@/lib/session";
+import {
+  addLearner,
+  createAssignment,
+  emailAssignment,
+  importLearners,
+  issueLearnerLink,
+  parseDueDate,
+  setLearnerStatus,
+} from "@/lib/training";
 import { assertCanAccessTenant, type TenantLevel } from "@/lib/tenancy";
 import { createTenant, type LicenceChoice, licenceChoices, setLicence } from "@/lib/tenants";
 import {
@@ -136,4 +145,99 @@ export async function revokeInvitationAction(_state: FormState, form: FormData):
   }
   revalidatePath("/partner/team");
   return { ok: "Invitation withdrawn." };
+}
+
+/* ---------- Training ---------- */
+
+async function customerFrom(form: FormData) {
+  const actor = await requireActor();
+  const customerId = parseId(text(form, "customerId"), "customer");
+  await assertCanAccessTenant(actor, customerId);
+  return { actor, customerId };
+}
+
+export async function addLearnerAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    await addLearner(actor, customerId, {
+      email: text(form, "email"),
+      name: text(form, "name"),
+      department: text(form, "department"),
+    });
+    revalidatePath(`/partner/customers/${customerId}`, "layout");
+    return { ok: "Person added." };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function importLearnersAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    const file = form.get("file");
+    let csv = text(form, "csv");
+    if (file instanceof File && file.size > 0) {
+      if (file.size > 1_000_000) throw new UserError("That file is too large (1 MB at most).");
+      csv = await file.text();
+    }
+    if (!csv.trim()) throw new UserError("Choose a CSV file or paste the rows.");
+    const result = await importLearners(actor, customerId, csv);
+    revalidatePath(`/partner/customers/${customerId}`, "layout");
+    const problems = result.problems.length ? ` Skipped: ${result.problems.join("; ")}.` : "";
+    return { ok: `${result.added} added, ${result.updated} updated.${problems}` };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function setLearnerStatusAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    const status = parseChoice(text(form, "status"), ["active", "archived"] as const, "status");
+    await setLearnerStatus(actor, customerId, parseId(text(form, "learnerId"), "person"), status);
+    revalidatePath(`/partner/customers/${customerId}`, "layout");
+    return { ok: status === "archived" ? "Archived; their links no longer work." : "Restored." };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function learnerLinkAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    const link = await issueLearnerLink(actor, customerId, parseId(text(form, "learnerId"), "person"));
+    return { ok: "Personal link, valid for 30 days. Send it only to this person.", link };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function createAssignmentAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    await createAssignment(
+      actor,
+      customerId,
+      parseId(text(form, "courseId"), "course"),
+      parseDueDate(text(form, "dueOn")),
+    );
+    revalidatePath(`/partner/customers/${customerId}`, "layout");
+    return { ok: "Course assigned to everyone at this customer." };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function emailAssignmentAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    const { sent, skipped } = await emailAssignment(actor, customerId, parseId(text(form, "assignmentId"), "assignment"));
+    revalidatePath(`/partner/customers/${customerId}`, "layout");
+    if (skipped) {
+      return { error: "Email is not set up yet. Until it is, use “Copy link” on the People page." };
+    }
+    return { ok: sent === 0 ? "Everyone has finished; nobody to email." : `Emailed ${sent} ${sent === 1 ? "person" : "people"}.` };
+  } catch (error) {
+    return toFormError(error);
+  }
 }

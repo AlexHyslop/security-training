@@ -14,6 +14,7 @@ export default async function PartnerLayout({ children }: { children: ReactNode 
   const nav = [
     { href: "/partner", label: "Home" },
     { href: "/partner/customers", label: "Customers" },
+    { href: "/partner/library", label: "Library" },
     ...(actor.level === "provider" || actor.level === "distributor" || actor.level === "platform"
       ? [{ href: "/partner/partners", label: "Partners" }]
       : []),

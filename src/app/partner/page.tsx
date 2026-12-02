@@ -5,7 +5,7 @@ export default async function PartnerHomePage() {
   const actor = await requireActor();
   const customers = await listCustomers(actor);
 
-  const totalUsers = customers.reduce((sum, c) => sum + (c.users ?? 0), 0);
+  const totalUsers = customers.reduce((sum, c) => sum + c.users, 0);
   const trials = customers.filter((c) => c.licence === "trial");
   const attention = customers
     .map((c) => {
@@ -15,13 +15,14 @@ export default async function PartnerHomePage() {
         if (days <= 14) return { c, reason: days >= 0 ? `Trial ends in ${days} days` : "Trial ended" };
       }
       if (!c.licence) return { c, reason: "No licence" };
+      if (c.completion !== null && c.completion < 50) return { c, reason: `${c.completion}% of training completed` };
       return null;
     })
     .filter((x): x is NonNullable<typeof x> => x !== null);
 
   const tiles = [
     { label: "Customers", value: customers.length },
-    { label: "Users this month", value: totalUsers },
+    { label: "People in training", value: totalUsers },
     { label: "Trials running", value: trials.length },
   ];
 

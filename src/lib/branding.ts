@@ -63,6 +63,11 @@ async function resolve(tenantId: string, actorTenantId: string, key: string): Pr
   };
 }
 
+/** The accent colour for any tenant the actor can see (e.g. a customer, for its learners and emails). */
+export async function resolveAccentFor(actorTenantId: string, tenantId: string): Promise<string> {
+  return (await resolve(tenantId, actorTenantId, ACCENT_KEY)).value;
+}
+
 /** The accent colour the actor's screens use. */
 export async function resolveAccent(actor: Actor): Promise<ResolvedSetting> {
   return resolve(actor.tenantId, actor.tenantId, ACCENT_KEY);

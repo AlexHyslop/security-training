@@ -32,7 +32,18 @@ Read [`SECURITY.md`](SECURITY.md) first. Every change goes through its checklist
 - Two-factor sign-in (required for platform, provider and distributor admins) and
   "Your account" page; Team page with single-use, expiring invitations (`/invite/…`)
 
-Not yet: invitation emails, removing members, the customer console, the learner app.
+- Training (phase 1): course library with inheritance and placeholder courses;
+  per-customer People (CSV import, add, archive, personal links), Training (assign
+  courses, progress, email invitations and reminders) and Report (summary, CSV,
+  certificates); learner app at `/learn` reached through personal links `/l/…`
+- Daily job (`/api/cron/daily`): usage snapshot, reminders, expired link clean-up
+
+Not yet: invitation emails, removing members, programmes, phishing simulation.
+
+## Environment variables for email and the daily job
+
+- `RESEND_API_KEY`, `EMAIL_FROM`: app email. Without them, use “Copy link”.
+- `CRON_SECRET`: any long random string; Vercel sends it to the daily job.
 
 ## How a deploy works
 

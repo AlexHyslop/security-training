@@ -31,8 +31,7 @@ export default async function CustomersPage() {
         <h1 className="text-xl font-bold">Customers</h1>
         <p className="text-sm text-muted">
           {customers.length} {customers.length === 1 ? "customer" : "customers"}{" "}
-          beneath {actor.tenantName}. Completion, click rate and activity appear
-          once training and phishing are built.
+          beneath {actor.tenantName}. Click rate appears once phishing simulations are built.
         </p>
         </div>
         <Link
@@ -85,10 +84,12 @@ export default async function CustomersPage() {
                     {licenceText(c)}
                   </span>
                 </td>
-                <td className="px-5 py-3">{c.users ?? "—"}</td>
+                <td className="px-5 py-3">{c.users}</td>
+                <td className="px-5 py-3">{c.completion !== null ? `${c.completion}%` : "—"}</td>
                 <td className="px-5 py-3 text-muted">—</td>
-                <td className="px-5 py-3 text-muted">—</td>
-                <td className="px-5 py-3 text-muted">—</td>
+                <td className="px-5 py-3 text-muted">
+                  {c.lastActivity ? new Date(c.lastActivity).toLocaleDateString("en-GB") : "—"}
+                </td>
               </tr>
             ))}
           </tbody>

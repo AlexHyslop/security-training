@@ -333,3 +333,191 @@ export const auditLog = pgTable(
   },
   (t) => [index("audit_target_idx").on(t.targetTenantId, t.createdAt)],
 );
+
+/* ------------------------------------------------------------------ */
+/* Training (phase 1)                                                 */
+/* ------------------------------------------------------------------ */
+
+export const courseStatus = pgEnum("course_status", ["draft", "published"]);
+
+/**
+ * Courses belong to the tenant that made them and are inherited downwards: a course
+ * owned by the provider is available to every customer beneath it. Row-level security
+ * lets a tenant read courses owned by itself, beneath it or above it, never sideways.
+ */
+export const courses = pgTable(
+  "courses",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerTenantId: uuid("owner_tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    minutes: integer("minutes").notNull().default(10),
+    passMark: integer("pass_mark").notNull().default(80),
+    status: courseStatus("status").notNull().default("published"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("courses_owner_idx").on(t.ownerTenantId)],
+);
+
+export const courseModules = pgTable(
+  "course_modules",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    ownerTenantId: uuid("owner_tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    position: integer("position").notNull(),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+  },
+  (t) => [uniqueIndex("course_modules_course_position_idx").on(t.courseId, t.position)],
+);
+
+export const quizQuestions = pgTable(
+  "quiz_questions",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id, { onDelete: "cascade" }),
+    ownerTenantId: uuid("owner_tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    position: integer("position").notNull(),
+    prompt: text("prompt").notNull(),
+    options: jsonb("options").notNull(),
+    correctIndex: integer("correct_index").notNull(),
+    explanation: text("explanation").notNull().default(""),
+  },
+  (t) => [uniqueIndex("quiz_questions_course_position_idx").on(t.courseId, t.position)],
+);
+
+export const learnerStatus = pgEnum("learner_status", ["active", "archived"]);
+
+/** A customer's staff member who takes training. No account: they use signed links. */
+export const learners = pgTable(
+  "learners",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    email: text("email").notNull(),
+    name: text("name").notNull(),
+    department: text("department").notNull().default(""),
+    status: learnerStatus("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("learners_tenant_email_idx").on(t.tenantId, t.email)],
+);
+
+/** A course given to everyone at a customer. */
+export const assignments = pgTable(
+  "assignments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    dueOn: date("due_on"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("assignments_tenant_course_idx").on(t.tenantId, t.courseId)],
+);
+
+export const enrolmentStatus = pgEnum("enrolment_status", [
+  "not_started",
+  "in_progress",
+  "completed",
+]);
+
+/** One learner's progress on one assignment. */
+export const enrolments = pgTable(
+  "enrolments",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    assignmentId: uuid("assignment_id")
+      .notNull()
+      .references(() => assignments.id, { onDelete: "cascade" }),
+    learnerId: uuid("learner_id")
+      .notNull()
+      .references(() => learners.id, { onDelete: "cascade" }),
+    status: enrolmentStatus("status").notNull().default("not_started"),
+    modulesDone: integer("modules_done").notNull().default(0),
+    bestScore: integer("best_score"),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    certificateCode: text("certificate_code").unique(),
+    lastRemindedAt: timestamp("last_reminded_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("enrolments_assignment_learner_idx").on(t.assignmentId, t.learnerId),
+    index("enrolments_learner_idx").on(t.learnerId),
+    index("enrolments_tenant_idx").on(t.tenantId),
+  ],
+);
+
+export const quizAttempts = pgTable(
+  "quiz_attempts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    enrolmentId: uuid("enrolment_id")
+      .notNull()
+      .references(() => enrolments.id, { onDelete: "cascade" }),
+    answers: jsonb("answers").notNull(),
+    score: integer("score").notNull(),
+    passed: boolean("passed").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("quiz_attempts_enrolment_idx").on(t.enrolmentId)],
+);
+
+/**
+ * Learner access links. Only a SHA-256 hash of the token is stored; links expire.
+ * Opening one sets a short-lived signed cookie, so the token is not carried around.
+ */
+export const learnerLinks = pgTable(
+  "learner_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    learnerId: uuid("learner_id")
+      .notNull()
+      .references(() => learners.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("learner_links_learner_idx").on(t.learnerId)],
+);
