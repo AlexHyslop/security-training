@@ -58,7 +58,7 @@ export default async function TrainingPage({
       </div>
 
       {selected ? (
-        <section className="rounded-xl border border-line bg-surface">
+        <section className="min-w-0 rounded-xl border border-line bg-surface">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5">
             <h2 className="text-base font-bold">{selected.courseTitle}</h2>
             <ActionForm action={emailAssignmentAction} submitLabel="Email everyone who hasn't finished" pendingLabel="Sending…" tone="secondary" className="flex flex-col items-end gap-2">
@@ -66,6 +66,7 @@ export default async function TrainingPage({
               <input type="hidden" name="assignmentId" value={selected.id} />
             </ActionForm>
           </div>
+          <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
@@ -96,6 +97,7 @@ export default async function TrainingPage({
               ))}
             </tbody>
           </table>
+          </div>
         </section>
       ) : null}
 
