@@ -151,6 +151,30 @@ export const verifications = pgTable(
   (t) => [index("verifications_identifier_idx").on(t.identifier)],
 );
 
+/**
+ * Security log for sign-in activity: successes, failures, sign-outs. Not tenant data:
+ * written by the app as the database owner and not readable by app_runtime.
+ * Failed attempts for unknown addresses are recorded too, so there is no tenant id.
+ */
+export const authEvents = pgTable(
+  "auth_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    event: text("event").notNull(),
+    userId: text("user_id"),
+    email: text("email"),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    index("auth_events_created_idx").on(t.createdAt),
+    index("auth_events_user_idx").on(t.userId),
+  ],
+);
+
 /** Sign-in attempt counters, shared by every server instance (Better Auth rate limiting). */
 export const rateLimits = pgTable("rate_limits", {
   id: text("id").primaryKey(),

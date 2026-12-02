@@ -164,6 +164,17 @@ BEGIN
     failures := failures || format('with no tenant set, %s rows were visible', visible);
   END IF;
 
+  -- The sign-in security log is never readable by the runtime role.
+  checks := checks + 1;
+  BEGIN
+    SET LOCAL ROLE app_runtime;
+    PERFORM 1 FROM "auth_events" LIMIT 1;
+    failures := failures || 'the runtime role can read auth_events'::text;
+    RAISE EXCEPTION 'undo';
+  EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+  END;
+  RESET ROLE;
+
   IF array_length(failures, 1) > 0 THEN
     RAISE EXCEPTION 'Tenant isolation check failed (% problems): %',
       array_length(failures, 1), array_to_string(failures[1:20], '; ');

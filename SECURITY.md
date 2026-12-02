@@ -55,6 +55,9 @@ requirement of every change, not a later phase.**
 | Tenant isolation | App-layer scoping in `src/lib/tenancy.ts`; Postgres row-level security under a restricted `app_runtime` role; ancestor table maintained by a database trigger; moving a tenant between parents is refused |
 | Isolation testing | `scripts/isolation-check.sql` (reads, writes, sideways, upwards, no-tenant) and an app-layer check run on every Vercel build; a failure stops the deploy. Verified to catch deliberately broken policies |
 | Sign-in | Better Auth; passwords hashed with scrypt; minimum 12 characters; no public sign-up; sign-in rate limit of 5 attempts per 5 minutes, stored in the database so it holds across server instances; secure, HTTP-only session cookies; origin checks |
+| Sign-in log | Every sign-in, failed sign-in and sign-out is written to `auth_events` (email, IP, browser). The runtime role cannot read it; the isolation check confirms that on every build |
+| Audit trail | Creating organisations, changing licences and changing branding each write an `audit_log` entry in the same transaction as the change; row-level security only accepts entries written as the actor's own tenant about a tenant it can see |
+| Input | All server actions validate input on the server (`src/lib/validation.ts`): ids must be UUIDs, names 2–120 characters without control characters, colours strictly `#rrggbb`; unexpected errors are logged and shown to users as a generic message |
 | Headers | Content Security Policy, HSTS, `X-Frame-Options: DENY`, `nosniff`, strict referrer policy, permissions policy; `X-Powered-By` removed |
 | Database ownership | The build refuses to migrate a database containing tables this app does not own, so it can never write into another app's database |
 | Secrets | Database credentials only in Vercel; migrations run in the Vercel build; first admin password set as a Vercel variable, never in code or chat |
@@ -65,7 +68,6 @@ requirement of every change, not a later phase.**
 |---|---|
 | Phase 0 | Two-factor authentication for all admin accounts (required for provider and distributor admins) |
 | Phase 0 | Invitations with single-use, expiring links; no shared accounts |
-| Phase 0 | Audit entries for sign-in, sign-out, failed sign-in and admin changes |
 | Phase 0 | Vercel Deployment Protection on preview deployments; GitHub secret scanning and Dependabot alerts on the repository |
 | Phase 0 | Session list and "sign out everywhere"; sessions revoked when a user is removed |
 | Phase 1 | Signed, expiring learner links; CSV import validation and size limits; upload type checks for logos |

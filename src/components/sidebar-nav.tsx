@@ -11,7 +11,10 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
   return (
     <nav className="flex flex-col gap-1 p-3">
       {items.map((item) => {
-        const active = pathname === item.href;
+        const active =
+          item.href === "/partner"
+            ? pathname === item.href
+            : pathname === item.href || pathname.startsWith(`${item.href}/`);
         return (
           <Link
             key={item.href}

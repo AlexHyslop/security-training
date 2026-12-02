@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { type CustomerRow, daysUntil, listCustomers } from "@/lib/customers";
 import { requireActor } from "@/lib/session";
 
@@ -25,13 +26,21 @@ export default async function CustomersPage() {
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <div>
+      <div className="flex items-start justify-between gap-4">
+        <div>
         <h1 className="text-xl font-bold">Customers</h1>
         <p className="text-sm text-muted">
           {customers.length} {customers.length === 1 ? "customer" : "customers"}{" "}
           beneath {actor.tenantName}. Completion, click rate and activity appear
           once training and phishing are built.
         </p>
+        </div>
+        <Link
+          href="/partner/customers/new"
+          className="inline-flex h-10 shrink-0 items-center rounded-full bg-accent px-5 text-sm font-semibold text-white"
+        >
+          Add customer
+        </Link>
       </div>
 
       <div className="overflow-hidden rounded-xl border border-line bg-surface">
@@ -57,7 +66,11 @@ export default async function CustomersPage() {
             ) : null}
             {customers.map((c) => (
               <tr key={c.id} className="border-b border-line last:border-b-0">
-                <td className="px-5 py-3 font-semibold">{c.name}</td>
+                <td className="px-5 py-3 font-semibold">
+                  <Link href={`/partner/customers/${c.id}`} className="hover:text-accent hover:underline">
+                    {c.name}
+                  </Link>
+                </td>
                 {showPartner ? (
                   <td className="px-5 py-3 text-muted">{c.partnerName ?? "—"}</td>
                 ) : null}

@@ -1,7 +1,9 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { getDb } from "@/db";
+import { clientIp, recordAuthEvent } from "@/lib/auth-events";
 import {
   accounts,
   rateLimits,
@@ -78,6 +80,27 @@ function createAuth() {
     },
     advanced: {
       useSecureCookies: process.env.NODE_ENV === "production",
+    },
+    // Every sign-in attempt, successful or not, goes to the auth_events security log.
+    hooks: {
+      after: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/email") return;
+        const headers = ctx.headers;
+        const email = typeof ctx.body?.email === "string" ? ctx.body.email : null;
+        const base = {
+          email,
+          ipAddress: clientIp(headers),
+          userAgent: headers?.get("user-agent") ?? null,
+        };
+        if (ctx.context.returned instanceof APIError) {
+          await recordAuthEvent({ ...base, event: "sign_in_failed" });
+          return;
+        }
+        const session = ctx.context.newSession;
+        if (session) {
+          await recordAuthEvent({ ...base, event: "sign_in", userId: session.user.id });
+        }
+      }),
     },
     plugins: [nextCookies()],
   });

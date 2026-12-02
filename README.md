@@ -25,10 +25,12 @@ Read [`SECURITY.md`](SECURITY.md) first. Every change goes through its checklist
 - Admin sign-in with Better Auth (email and password, no public sign-up, rate limited)
 - Demo tenant tree and first admin (`scripts/seed-demo.sql`, `scripts/predeploy.ts`)
 - Tenant-isolation check run on every build (`scripts/isolation-check.sql`)
-- Partner console Home and Customers pages reading from the database
+- Partner console: Home, Customers (add customer, customer page with licence changes
+  and history), Partners (add distributor or MSP), Branding (colour with inherit /
+  override / lock, applied to every screen beneath)
+- Sign-in security log (`auth_events`) and audit trail for every change
 
-Not yet: two-factor, invitations, create-MSP / create-customer flows, branding
-inheritance in the UI, the customer console, the learner app.
+Not yet: two-factor, invitations, the customer console, the learner app.
 
 ## How a deploy works
 
