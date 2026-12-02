@@ -207,6 +207,23 @@ async function main() {
 main()
   .then(() => process.exit(0))
   .catch((error: unknown) => {
-    console.error(`[predeploy] FAILED: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`[predeploy] FAILED: ${describe(error)}`);
     process.exit(1);
   });
+
+/** Error message plus the underlying database error, which Drizzle wraps. */
+function describe(error: unknown): string {
+  if (!(error instanceof Error)) return String(error);
+  const parts = [error.message.split("\n")[0]];
+  let cause = (error as { cause?: unknown }).cause;
+  while (cause instanceof Error) {
+    const pg = cause as Error & { code?: string; detail?: string; hint?: string };
+    parts.push(
+      `caused by: ${pg.message}${pg.code ? ` (SQLSTATE ${pg.code})` : ""}` +
+        `${pg.detail ? ` – ${pg.detail}` : ""}${pg.hint ? ` – hint: ${pg.hint}` : ""}`,
+    );
+    cause = (cause as { cause?: unknown }).cause;
+  }
+  if (parts.length === 1) return error.message;
+  return parts.join("\n  ");
+}
