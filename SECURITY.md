@@ -56,6 +56,7 @@ requirement of every change, not a later phase.**
 | Isolation testing | `scripts/isolation-check.sql` (reads, writes, sideways, upwards, no-tenant) and an app-layer check run on every Vercel build; a failure stops the deploy. Verified to catch deliberately broken policies |
 | Sign-in | Better Auth; passwords hashed with scrypt; minimum 12 characters; no public sign-up; sign-in rate limit of 5 attempts per 5 minutes, stored in the database so it holds across server instances; secure, HTTP-only session cookies; origin checks |
 | Headers | Content Security Policy, HSTS, `X-Frame-Options: DENY`, `nosniff`, strict referrer policy, permissions policy; `X-Powered-By` removed |
+| Database ownership | The build refuses to migrate a database containing tables this app does not own, so it can never write into another app's database |
 | Secrets | Database credentials only in Vercel; migrations run in the Vercel build; first admin password set as a Vercel variable, never in code or chat |
 
 ## Still to do (tracked in the build plan)

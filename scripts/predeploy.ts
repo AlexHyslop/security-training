@@ -17,7 +17,10 @@ import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { Pool } from "@neondatabase/serverless";
 import { hashPassword } from "better-auth/crypto";
+import { getTableName, is } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/neon-serverless";
+import { PgTable } from "drizzle-orm/pg-core";
+import * as schema from "../src/db/schema";
 import { migrate } from "drizzle-orm/neon-serverless/migrator";
 
 const MIGRATIONS = "drizzle";
@@ -57,6 +60,31 @@ function checkSchemaMatchesMigrations() {
     `src/db/schema.ts has changes with no migration. Run "npm run db:generate" and commit the result.\n` +
       `drizzle-kit would generate:\n${generated}`,
   );
+}
+
+/**
+ * Refuses to touch a database that holds tables this app does not own, so a
+ * connection string pointing at another app's database can never be migrated,
+ * seeded or mixed with this app's data.
+ */
+async function assertDatabaseBelongsToThisApp(pool: Pool) {
+  const ours = new Set(
+    Object.values(schema)
+      .filter((value) => is(value, PgTable))
+      .map((table) => getTableName(table as PgTable)),
+  );
+  const result = await pool.query<{ table_name: string }>(
+    "SELECT table_name FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE'",
+  );
+  const foreign = result.rows.map((r) => r.table_name).filter((t) => !ours.has(t));
+  if (foreign.length > 0) {
+    throw new Error(
+      `This database contains ${foreign.length} tables that do not belong to this app ` +
+        `(${foreign.slice(0, 8).join(", ")}${foreign.length > 8 ? ", …" : ""}). ` +
+        "Refusing to migrate. Connect this project to its own database.",
+    );
+  }
+  log("database check: only this app's tables present");
 }
 
 async function runSqlFile(pool: Pool, file: string) {
@@ -188,6 +216,7 @@ async function main() {
 
   const pool = new Pool({ connectionString: url });
   try {
+    await assertDatabaseBelongsToThisApp(pool);
     await migrate(drizzle({ client: pool }), { migrationsFolder: MIGRATIONS });
     log("migrations applied");
 
