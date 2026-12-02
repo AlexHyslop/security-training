@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Closing, PartnerButton } from "@/components/site/chrome";
 import { PhishDemo } from "@/components/site/phish-demo";
+import { MAKER } from "@/lib/brand";
 
 export const metadata: Metadata = {
   title: { absolute: "Security awareness and phishing training for MSPs" },
@@ -24,11 +25,15 @@ export default function HomePage() {
             every customer run from one console.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
-            <PartnerButton className="inline-flex h-11 px-5 text-[15px]" />
+            <PartnerButton className="inline-flex h-11 px-5 text-[15px]" label="Get a free partner licence" />
             <Link href="/partners" className="rounded px-1 text-[15px] text-paper underline decoration-rim underline-offset-[6px] hover:decoration-signal focus-visible:outline-2 focus-visible:outline-signal">
               How partnering works
             </Link>
           </div>
+          <p className="mt-10 max-w-[34rem] border-l-2 border-signal/60 pl-4 text-[15px] leading-relaxed text-fog">
+            From {MAKER}, the white-label email security provider for MSPs. One supplier for your customers&apos;
+            email filtering and their staff&apos;s training.
+          </p>
         </div>
         <PhishDemo />
       </section>
@@ -107,7 +112,35 @@ export default function HomePage() {
             <Fact term="Your brand">Your logo, colour and sender name on lessons, emails, certificates and reports.</Fact>
             <Fact term="Per user, per month">Billed from a monthly usage statement. Trials for customers, a free licence for your own staff.</Fact>
             <Fact term="Built for tiers">Distributors, MSPs and customers each see only what sits beneath them.</Fact>
-            <Fact term="No content to make">A library of courses and practice emails comes with it. Add your own if you want.</Fact>
+            <Fact term="No content to make">A library of courses and practice emails comes with it, kept up to date for you.</Fact>
+          </dl>
+        </div>
+      </section>
+
+      {/* Frameworks */}
+      <section className="border-t border-rim">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 md:grid-cols-[1fr_1.3fr] lg:py-24">
+          <div>
+            <h2 className="text-3xl font-light leading-tight tracking-[-0.025em] sm:text-[2.6rem]">
+              The evidence auditors ask for.
+            </h2>
+            <p className="mt-5 max-w-md text-[17px] leading-relaxed text-fog">
+              Completion records, certificates and phishing results for each customer, exported when the auditor asks.
+              Training supports these requirements; it doesn&apos;t meet a whole framework on its own.
+            </p>
+          </div>
+          <dl className="grid gap-px overflow-hidden bg-rim sm:grid-cols-2">
+            {[
+              ["ISO 27001", "Annex A 6.3: awareness, education and training"],
+              ["SOC 2", "CC1.4 and CC2.2: competence and communicating responsibilities"],
+              ["NIS2", "Article 20 and 21: training for management and staff"],
+              ["UK GDPR", "Article 32: organisational measures to protect personal data"],
+            ].map(([name, ref]) => (
+              <div key={name} className="bg-night p-6">
+                <dt className="text-lg font-semibold">{name}</dt>
+                <dd className="mt-1.5 text-[15px] leading-relaxed text-fog">{ref}</dd>
+              </div>
+            ))}
           </dl>
         </div>
       </section>
@@ -135,6 +168,30 @@ export default function HomePage() {
             <Link href="/security" className="mt-6 inline-block rounded text-[15px] underline decoration-rim underline-offset-[6px] hover:decoration-signal focus-visible:outline-2 focus-visible:outline-signal">
               How we look after your customers&apos; data
             </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* Questions partners ask */}
+      <section className="border-t border-rim">
+        <div className="mx-auto grid max-w-6xl gap-10 px-5 py-20 sm:px-8 md:grid-cols-[1fr_1.6fr] lg:py-24">
+          <h2 className="text-3xl font-light leading-tight tracking-[-0.025em] sm:text-[2.6rem]">Questions partners ask</h2>
+          <div className="border-t border-rim">
+            {[
+              ["Will my customers see Spambrella?", "No. Lessons, emails, certificates and reports carry your logo, colour and sender name. Staff see their own company's name."],
+              ["Will practice emails get past my customers' email filter?", "Each customer has a delivery checklist of what to allowlist. Visits from link scanners are recorded separately, so they never count as clicks."],
+              ["How do staff get their training?", "By email, with a personal link. There is no password; each link expires after 30 days and every reminder carries a fresh one."],
+              ["Can I try it before selling it?", "Yes. Partners get a free licence for their own staff, and customers can start on a trial that ends on its own."],
+              ["Where is the data kept?", "In London, for both the database and the application. The security page has the detail."],
+            ].map(([q, a]) => (
+              <details key={q} className="group border-b border-rim">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium focus-visible:outline-2 focus-visible:outline-signal [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <span aria-hidden="true" className="text-xl font-light text-signal transition-transform group-open:rotate-45">+</span>
+                </summary>
+                <p className="max-w-2xl pb-6 text-[15px] leading-relaxed text-fog">{a}</p>
+              </details>
+            ))}
           </div>
         </div>
       </section>
@@ -191,7 +248,7 @@ function ConsolePreview() {
       <div className="chamfer overflow-x-auto bg-paper text-ink">
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <span className="text-sm font-semibold">Customers</span>
-          <span className="chamfer-sm bg-[#0b8a6a] px-3 py-1 text-xs font-semibold text-white">Add customer</span>
+          <span className="chamfer-sm bg-[#0a7d62] px-3 py-1 text-xs font-semibold text-white">Add customer</span>
         </div>
         <table className="w-full min-w-[480px] text-left text-sm">
           <thead className="text-muted">
@@ -214,7 +271,7 @@ function ConsolePreview() {
                 <td className="px-3 py-3">
                   <div className="flex items-center gap-2">
                     <div className="h-1.5 w-20 rounded-full bg-chip">
-                      <div className="h-1.5 rounded-full bg-[#0b8a6a]" style={{ width: `${r.done}%` }} />
+                      <div className="h-1.5 rounded-full bg-[#0a7d62]" style={{ width: `${r.done}%` }} />
                     </div>
                     <span className="tabular-nums text-muted">{r.done}%</span>
                   </div>

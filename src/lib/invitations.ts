@@ -111,7 +111,7 @@ export async function createInvitation(
       ],
       buttonLabel: "Accept invitation",
       url: link,
-      accent: "#0f766e",
+      accent: "#0a7d62",
     });
     emailed = (await sendEmails([{ to: input.email, subject: `Invitation to ${targetName}`, ...body }])) === 1;
   }

@@ -7,6 +7,6 @@ export const MAKER = "Spambrella";
 
 /**
  * Where "Become a partner" goes. No form on the site collects anything: enquiries go
- * to Spambrella directly. Confirm this address before launch.
+ * to Spambrella directly. Spambrella's own partner sign-up page.
  */
-export const PARTNER_CONTACT_HREF = "https://www.spambrella.com/";
+export const PARTNER_CONTACT_HREF = "https://spambrella.com/become-a-partner/";

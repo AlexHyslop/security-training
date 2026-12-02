@@ -61,7 +61,7 @@ export function simpleEmail(opts: {
   accent: string;
 }): { text: string; html: string } {
   const text = [opts.heading, "", ...opts.paragraphs, "", `${opts.buttonLabel}: ${opts.url}`].join("\n");
-  const accent = /^#[0-9a-f]{6}$/i.test(opts.accent) ? opts.accent : "#0f766e";
+  const accent = /^#[0-9a-f]{6}$/i.test(opts.accent) ? opts.accent : "#0a7d62";
   const html = `<!doctype html><html><body style="margin:0;background:#f3f5f8;font-family:Arial,sans-serif;color:#2e3442">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #e3e7ee;border-radius:12px">

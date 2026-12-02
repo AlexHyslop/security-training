@@ -11,7 +11,7 @@ import { parseHexColour, UserError } from "@/lib/validation";
  * - "locked": a higher tenant's locked value wins over anything set beneath it.
  */
 
-export const DEFAULT_ACCENT = "#0f766e";
+export const DEFAULT_ACCENT = "#0a7d62";
 const ACCENT_KEY = "theme.accent";
 
 export type ResolvedSetting = {
