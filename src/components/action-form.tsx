@@ -35,6 +35,15 @@ export function ActionForm({
           {state.ok}
         </p>
       ) : null}
+      {state.link ? (
+        <input
+          readOnly
+          value={state.link}
+          aria-label="Invitation link"
+          onFocus={(e) => e.currentTarget.select()}
+          className="h-11 rounded-lg border border-line bg-chip px-3 font-mono text-xs"
+        />
+      ) : null}
       {children}
       <div>
         <button

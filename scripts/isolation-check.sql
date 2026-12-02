@@ -24,7 +24,7 @@ BEGIN
   FOR actor IN SELECT "id", "name", "level" FROM "tenants" ORDER BY "level", "name" LOOP
 
     -- Tenant-owned tables: exactly the rows in the actor's subtree.
-    FOREACH tbl IN ARRAY ARRAY['licences', 'usage_snapshots', 'memberships'] LOOP
+    FOREACH tbl IN ARRAY ARRAY['licences', 'usage_snapshots', 'memberships', 'invitations'] LOOP
       EXECUTE format(
         'SELECT count(*) FROM %I x JOIN tenant_ancestors a ON a.descendant_id = x.tenant_id WHERE a.ancestor_id = $1',
         tbl) INTO expected USING actor."id";
@@ -164,12 +164,25 @@ BEGIN
     failures := failures || format('with no tenant set, %s rows were visible', visible);
   END IF;
 
-  -- The sign-in security log is never readable by the runtime role.
+  -- Security tables are never readable by the runtime role.
+  FOREACH tbl IN ARRAY ARRAY['auth_events', 'two_factors', 'accounts', 'sessions', 'verifications'] LOOP
+    checks := checks + 1;
+    BEGIN
+      SET LOCAL ROLE app_runtime;
+      EXECUTE format('SELECT 1 FROM %I LIMIT 1', tbl);
+      failures := failures || format('the runtime role can read %s', tbl);
+      RAISE EXCEPTION 'undo';
+    EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+    END;
+    RESET ROLE;
+  END LOOP;
+
+  -- Users: only id, name, email and two_factor_enabled are readable, never anything else.
   checks := checks + 1;
   BEGIN
     SET LOCAL ROLE app_runtime;
-    PERFORM 1 FROM "auth_events" LIMIT 1;
-    failures := failures || 'the runtime role can read auth_events'::text;
+    PERFORM "email_verified" FROM "users" LIMIT 1;
+    failures := failures || 'the runtime role can read users columns beyond the allowed set'::text;
     RAISE EXCEPTION 'undo';
   EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
   END;

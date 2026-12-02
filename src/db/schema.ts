@@ -75,6 +75,7 @@ export const users = pgTable("users", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   createdAt: timestamp("created_at", { withTimezone: true })
     .notNull()
     .defaultNow(),
@@ -151,6 +152,23 @@ export const verifications = pgTable(
   (t) => [index("verifications_identifier_idx").on(t.identifier)],
 );
 
+/** Authenticator-app (TOTP) secrets and backup codes, in the shape Better Auth's two-factor plugin expects. */
+export const twoFactors = pgTable(
+  "two_factors",
+  {
+    id: text("id").primaryKey(),
+    secret: text("secret").notNull(),
+    backupCodes: text("backup_codes").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    verified: boolean("verified").notNull().default(true),
+    failedVerificationCount: integer("failed_verification_count").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+  },
+  (t) => [index("two_factors_user_idx").on(t.userId)],
+);
+
 /**
  * Security log for sign-in activity: successes, failures, sign-outs. Not tenant data:
  * written by the app as the database owner and not readable by app_runtime.
@@ -202,6 +220,31 @@ export const memberships = pgTable(
       .defaultNow(),
   },
   (t) => [uniqueIndex("memberships_tenant_user_idx").on(t.tenantId, t.userId)],
+);
+
+/**
+ * Invitations to join a tenant as an admin. Only a SHA-256 hash of the token is stored;
+ * the link itself is shown once to the person who sent it. Single use, expires.
+ */
+export const invitations = pgTable(
+  "invitations",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    email: text("email").notNull(),
+    role: memberRole("role").notNull().default("admin"),
+    tokenHash: text("token_hash").notNull().unique(),
+    invitedBy: text("invited_by").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    acceptedAt: timestamp("accepted_at", { withTimezone: true }),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("invitations_tenant_idx").on(t.tenantId)],
 );
 
 export const licenceState = pgEnum("licence_state", [

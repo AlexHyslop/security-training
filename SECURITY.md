@@ -58,6 +58,8 @@ requirement of every change, not a later phase.**
 | Sign-in log | Every sign-in, failed sign-in and sign-out is written to `auth_events` (email, IP, browser). The runtime role cannot read it; the isolation check confirms that on every build |
 | Audit trail | Creating organisations, changing licences and changing branding each write an `audit_log` entry in the same transaction as the change; row-level security only accepts entries written as the actor's own tenant about a tenant it can see |
 | Input | All server actions validate input on the server (`src/lib/validation.ts`): ids must be UUIDs, names 2–120 characters without control characters, colours strictly `#rrggbb`; unexpected errors are logged and shown to users as a generic message |
+| Two-factor | Authenticator-app codes (TOTP) with single-use backup codes. Required for platform, provider and distributor admins: they cannot use any console page or action until it is on, and switching it off is refused on the server. Code checks are rate limited (5 per 5 minutes) and every attempt is logged. QR codes are drawn in the browser so the secret never goes to a third party. Secrets are stored encrypted by Better Auth in `two_factors`, which the runtime role cannot read |
+| Invitations | Admin accounts are created only by invitation (or the first-admin seed). Links carry 32 random bytes; only a SHA-256 hash is stored. Single use, 7-day expiry, can be withdrawn; a new invitation replaces a pending one. Accepting runs in one locked transaction and refuses an email that already has an account. Invitation pages are not indexed and send no referrer. Links are built from configuration, never from the request's Host header |
 | Headers | Content Security Policy, HSTS, `X-Frame-Options: DENY`, `nosniff`, strict referrer policy, permissions policy; `X-Powered-By` removed |
 | Database ownership | The build refuses to migrate a database containing tables this app does not own, so it can never write into another app's database |
 | Secrets | Database credentials only in Vercel; migrations run in the Vercel build; first admin password set as a Vercel variable, never in code or chat |
@@ -66,8 +68,8 @@ requirement of every change, not a later phase.**
 
 | When | Item |
 |---|---|
-| Phase 0 | Two-factor authentication for all admin accounts (required for provider and distributor admins) |
-| Phase 0 | Invitations with single-use, expiring links; no shared accounts |
+| Phase 0 | Email delivery of invitations (Resend) once the product name and sending domain are chosen; until then the inviter sends the link |
+| Phase 0 | Removing a member, with their sessions revoked at the same time |
 | Phase 0 | Vercel Deployment Protection on preview deployments; GitHub secret scanning and Dependabot alerts on the repository |
 | Phase 0 | Session list and "sign out everywhere"; sessions revoked when a user is removed |
 | Phase 1 | Signed, expiring learner links; CSV import validation and size limits; upload type checks for logos |

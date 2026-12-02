@@ -3,6 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { inheritAccent, setAccent } from "@/lib/branding";
+import {
+  createInvitation,
+  type MemberRole,
+  memberRoles,
+  parseEmail,
+  revokeInvitation,
+} from "@/lib/invitations";
 import { requireActor } from "@/lib/session";
 import { assertCanAccessTenant, type TenantLevel } from "@/lib/tenancy";
 import { createTenant, type LicenceChoice, licenceChoices, setLicence } from "@/lib/tenants";
@@ -96,4 +103,37 @@ export async function inheritAccentAction(_state: FormState): Promise<FormState>
   }
   revalidatePath("/partner", "layout");
   return { ok: "Now using the inherited colour." };
+}
+
+/* ---------- Team and invitations ---------- */
+
+export async function inviteAction(_state: FormState, form: FormData): Promise<FormState> {
+  const actor = await requireActor();
+  try {
+    const tenantId = parseId(text(form, "tenantId"), "organisation");
+    await assertCanAccessTenant(actor, tenantId);
+    const { link, expiresAt } = await createInvitation(actor, {
+      tenantId,
+      email: parseEmail(text(form, "email")),
+      role: parseChoice<MemberRole>(text(form, "role"), memberRoles, "role"),
+    });
+    revalidatePath("/partner/team");
+    return {
+      ok: `Invitation created. Send this link to them yourself; it works once and expires on ${expiresAt.toLocaleDateString("en-GB")}. It will not be shown again.`,
+      link,
+    };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function revokeInvitationAction(_state: FormState, form: FormData): Promise<FormState> {
+  const actor = await requireActor();
+  try {
+    await revokeInvitation(actor, parseId(text(form, "invitationId"), "invitation"));
+  } catch (error) {
+    return toFormError(error);
+  }
+  revalidatePath("/partner/team");
+  return { ok: "Invitation withdrawn." };
 }

@@ -6,7 +6,9 @@ import { requireActor } from "@/lib/session";
 import { tenantPath } from "@/lib/tenancy";
 
 export default async function PartnerLayout({ children }: { children: ReactNode }) {
-  const actor = await requireActor();
+  // The shell itself is allowed before two-factor is set up, so the account page can
+  // render; every page and action enforces it with requireActor().
+  const actor = await requireActor({ allowWithoutTwoFactor: true });
   const [breadcrumb, accent] = await Promise.all([tenantPath(actor), resolveAccent(actor)]);
 
   const nav = [
@@ -15,7 +17,9 @@ export default async function PartnerLayout({ children }: { children: ReactNode 
     ...(actor.level === "provider" || actor.level === "distributor" || actor.level === "platform"
       ? [{ href: "/partner/partners", label: "Partners" }]
       : []),
+    { href: "/partner/team", label: "Team" },
     { href: "/partner/branding", label: "Branding" },
+    { href: "/partner/account", label: "Your account" },
   ];
 
   // accent.value is validated as #rrggbb before it gets here.

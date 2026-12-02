@@ -29,8 +29,10 @@ Read [`SECURITY.md`](SECURITY.md) first. Every change goes through its checklist
   and history), Partners (add distributor or MSP), Branding (colour with inherit /
   override / lock, applied to every screen beneath)
 - Sign-in security log (`auth_events`) and audit trail for every change
+- Two-factor sign-in (required for platform, provider and distributor admins) and
+  "Your account" page; Team page with single-use, expiring invitations (`/invite/…`)
 
-Not yet: two-factor, invitations, the customer console, the learner app.
+Not yet: invitation emails, removing members, the customer console, the learner app.
 
 ## How a deploy works
 

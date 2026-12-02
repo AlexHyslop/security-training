@@ -1,7 +1,16 @@
 import { getDb } from "@/db";
 import { authEvents } from "@/db/schema";
 
-export type AuthEvent = "sign_in" | "sign_in_failed" | "sign_out";
+export type AuthEvent =
+  | "sign_in"
+  | "sign_in_failed"
+  | "sign_in_two_factor_challenge"
+  | "sign_in_backup_code"
+  | "sign_out"
+  | "two_factor_enabled"
+  | "two_factor_disabled"
+  | "two_factor_failed"
+  | "invitation_accepted";
 
 /** Client IP as Vercel reports it (first address in x-forwarded-for). */
 export function clientIp(headers: Headers | undefined | null): string | null {

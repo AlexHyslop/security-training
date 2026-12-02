@@ -4,6 +4,10 @@ import { hasDatabase } from "@/db";
 import { getActor } from "@/lib/session";
 import { SignInForm } from "./sign-in-form";
 
+const info: Record<string, string> = {
+  invited: "Your account is ready. Sign in with the email address and password you just chose.",
+};
+
 const notices: Record<string, string> = {
   "no-access":
     "You are signed in, but your account is not linked to any organisation yet. Ask whoever invited you to check.",
@@ -27,10 +31,17 @@ export default async function SignInPage({
 
   const { error } = await searchParams;
   if (error !== "no-access" && (await getActor())) redirect("/partner");
+  const notice = error ? notices[error] : undefined;
+  const message = error ? info[error] : undefined;
 
   return (
     <Frame>
-      <SignInForm notice={error ? notices[error] : undefined} />
+      {message ? (
+        <p role="status" className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          {message}
+        </p>
+      ) : null}
+      <SignInForm notice={notice} />
     </Frame>
   );
 }

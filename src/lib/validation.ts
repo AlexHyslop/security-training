@@ -6,7 +6,8 @@
 /** A problem the user can fix; its message is safe to show. */
 export class UserError extends Error {}
 
-export type FormState = { error?: string; ok?: string };
+/** `link` is for one-time values such as an invitation link, shown once and never stored. */
+export type FormState = { error?: string; ok?: string; link?: string };
 
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
