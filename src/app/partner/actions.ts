@@ -9,6 +9,7 @@ import {
   type MemberRole,
   memberRoles,
   parseEmail,
+  removeMember,
   revokeInvitation,
 } from "@/lib/invitations";
 import { recordAudit } from "@/lib/audit";
@@ -129,14 +130,16 @@ export async function inviteAction(_state: FormState, form: FormData): Promise<F
   try {
     const tenantId = parseId(text(form, "tenantId"), "organisation");
     await assertCanAccessTenant(actor, tenantId);
-    const { link, expiresAt } = await createInvitation(actor, {
+    const { link, expiresAt, emailed } = await createInvitation(actor, {
       tenantId,
       email: parseEmail(text(form, "email")),
       role: parseChoice<MemberRole>(text(form, "role"), memberRoles, "role"),
     });
     revalidatePath("/partner/team");
     return {
-      ok: `Invitation created. Send this link to them yourself; it works once and expires on ${expiresAt.toLocaleDateString("en-GB")}. It will not be shown again.`,
+      ok: emailed
+        ? `Invitation emailed. The link below is a copy; it works once and expires on ${expiresAt.toLocaleDateString("en-GB")}.`
+        : `Invitation created. Send this link to them yourself; it works once and expires on ${expiresAt.toLocaleDateString("en-GB")}. It will not be shown again.`,
       link,
     };
   } catch (error) {
@@ -360,6 +363,21 @@ export async function cancelCampaignAction(_state: FormState, form: FormData): P
     await cancelCampaign(actor, customerId, parseId(text(form, "campaignId"), "campaign"));
     revalidatePath(`/partner/customers/${customerId}`, "layout");
     return { ok: "Campaign cancelled." };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function removeMemberAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const actor = await requireActor();
+    const tenantId = parseId(text(form, "tenantId"), "organisation");
+    await assertCanAccessTenant(actor, tenantId);
+    const userId = text(form, "userId").trim();
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(userId)) throw new UserError("That person was not found.");
+    await removeMember(actor, tenantId, userId);
+    revalidatePath("/partner/team");
+    return { ok: "Removed. They have been signed out everywhere." };
   } catch (error) {
     return toFormError(error);
   }

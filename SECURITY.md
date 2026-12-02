@@ -59,6 +59,7 @@ requirement of every change, not a later phase.**
 | Audit trail | Creating organisations, changing licences and changing branding each write an `audit_log` entry in the same transaction as the change; row-level security only accepts entries written as the actor's own tenant about a tenant it can see |
 | Input | All server actions validate input on the server (`src/lib/validation.ts`): ids must be UUIDs, names 2–120 characters without control characters, colours strictly `#rrggbb`; unexpected errors are logged and shown to users as a generic message |
 | Two-factor | Authenticator-app codes (TOTP) with single-use backup codes. Required for platform, provider and distributor admins: they cannot use any console page or action until it is on, and switching it off is refused on the server. Code checks are rate limited (5 per 5 minutes) and every attempt is logged. QR codes are drawn in the browser so the secret never goes to a third party. Secrets are stored encrypted by Better Auth in `two_factors`, which the runtime role cannot read |
+| Removing people | Admins can remove a member of their own organisation or one beneath (never themselves). Their sessions are deleted at the same moment; if it was their only organisation the account, password and two-factor data are deleted too. Audited |
 | Invitations | Admin accounts are created only by invitation (or the first-admin seed). Links carry 32 random bytes; only a SHA-256 hash is stored. Single use, 7-day expiry, can be withdrawn; a new invitation replaces a pending one. Accepting runs in one locked transaction and refuses an email that already has an account. Invitation pages are not indexed and send no referrer. Links are built from configuration, never from the request's Host header |
 | Training data | Learners, assignments, progress, quiz attempts and access links are tenant rows under row-level security. Database triggers also refuse any row that would link two customers' training together, even under the same MSP; the isolation check proves both on every build. Courses are readable from the owner's own subtree and from above (inherited), never sideways |
 | Learner access | No accounts or passwords. A personal link carries 32 random bytes (only the SHA-256 hash is stored), expires after 30 days and is deleted when the person is archived. Opening it only sets an HMAC-signed, HTTP-only, 12-hour cookie limited to `/learn`, so a mail scanner following the link changes nothing. Every request re-checks the link, the person, the customer and its licence. Quiz answers are marked on the server and correct answers never reach the browser. Learner pages send no referrer and are not indexed |
@@ -77,8 +78,7 @@ requirement of every change, not a later phase.**
 
 | When | Item |
 |---|---|
-| Phase 0 | Email delivery of invitations (Resend) once the product name and sending domain are chosen; until then the inviter sends the link |
-| Phase 0 | Removing a member, with their sessions revoked at the same time |
+| When email is set up | Invitations are then emailed automatically (built; switches on with `RESEND_API_KEY`) |
 | Phase 0 | Vercel Deployment Protection on preview deployments; GitHub secret scanning and Dependabot alerts on the repository |
 | Phase 0 | Session list and "sign out everywhere"; sessions revoked when a user is removed |
 | Phase 1 | Signed, expiring learner links; CSV import validation and size limits; upload type checks for logos |

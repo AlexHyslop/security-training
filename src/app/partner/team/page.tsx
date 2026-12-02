@@ -1,4 +1,4 @@
-import { inviteAction, revokeInvitationAction } from "@/app/partner/actions";
+import { inviteAction, removeMemberAction, revokeInvitationAction } from "@/app/partner/actions";
 import { ActionForm, fieldClass, labelClass } from "@/components/action-form";
 import { invitableTenants, listMembers, listPendingInvitations } from "@/lib/invitations";
 import { requireActor } from "@/lib/session";
@@ -28,11 +28,12 @@ export default async function TeamPage() {
               <th className="px-5 py-3 font-medium">Organisation</th>
               <th className="px-5 py-3 font-medium">Role</th>
               <th className="px-5 py-3 font-medium">Two-factor</th>
+              <th className="px-5 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>
             {members.map((m) => (
-              <tr key={`${m.userId}-${m.tenantName}`} className="border-b border-line last:border-b-0">
+              <tr key={`${m.userId}-${m.tenantId}`} className="border-b border-line last:border-b-0">
                 <td className="px-5 py-3 font-semibold">{m.name}</td>
                 <td className="px-5 py-3 text-muted">{m.email}</td>
                 <td className="px-5 py-3">
@@ -49,6 +50,14 @@ export default async function TeamPage() {
                   >
                     {m.twoFactorEnabled ? "On" : "Off"}
                   </span>
+                </td>
+                <td className="px-5 py-3">
+                  {actor.role === "admin" && m.userId !== actor.userId ? (
+                    <ActionForm action={removeMemberAction} submitLabel="Remove" pendingLabel="Removing…" tone="secondary" className="flex flex-col items-end gap-2">
+                      <input type="hidden" name="tenantId" value={m.tenantId} />
+                      <input type="hidden" name="userId" value={m.userId} />
+                    </ActionForm>
+                  ) : null}
                 </td>
               </tr>
             ))}

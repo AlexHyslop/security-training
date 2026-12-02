@@ -13,6 +13,7 @@ import {
 import { recordAudit } from "@/lib/audit";
 import { recordAuthEvent } from "@/lib/auth-events";
 import { appBaseURL } from "@/lib/base-url";
+import { emailConfigured, sendEmails, simpleEmail } from "@/lib/email";
 import { type Actor, inSubtree, type TenantLevel, withTenant } from "@/lib/tenancy";
 import { UserError } from "@/lib/validation";
 
@@ -53,15 +54,15 @@ export function parseToken(raw: string): string | null {
 export async function createInvitation(
   actor: Actor,
   input: { tenantId: string; email: string; role: MemberRole },
-): Promise<{ link: string; expiresAt: Date }> {
+): Promise<{ link: string; expiresAt: Date; emailed: boolean }> {
   if (actor.role !== "admin") throw new UserError("Only admins can invite people.");
 
   const token = randomBytes(32).toString("base64url");
   const expiresAt = new Date(Date.now() + LIFETIME_DAYS * 86_400_000);
 
-  await withTenant(actor.tenantId, async (tx) => {
+  const targetName = await withTenant(actor.tenantId, async (tx) => {
     const [target] = await tx
-      .select({ id: tenants.id, level: tenants.level, status: tenants.status })
+      .select({ id: tenants.id, name: tenants.name, level: tenants.level, status: tenants.status })
       .from(tenants)
       .where(and(eq(tenants.id, input.tenantId), inSubtree(tenants.id, actor.tenantId)))
       .limit(1);
@@ -96,9 +97,25 @@ export async function createInvitation(
       role: input.role,
       expiresAt: expiresAt.toISOString(),
     });
+    return target.name;
   });
 
-  return { link: `${appBaseURL()}/invite/${token}`, expiresAt };
+  const link = `${appBaseURL()}/invite/${token}`;
+  let emailed = false;
+  if (emailConfigured()) {
+    const body = simpleEmail({
+      heading: `You have been invited to ${targetName}`,
+      paragraphs: [
+        `You have been invited to manage security training for ${targetName}.`,
+        `The link below works once and expires on ${expiresAt.toLocaleDateString("en-GB")}. If you were not expecting this, ignore it.`,
+      ],
+      buttonLabel: "Accept invitation",
+      url: link,
+      accent: "#0f766e",
+    });
+    emailed = (await sendEmails([{ to: input.email, subject: `Invitation to ${targetName}`, ...body }])) === 1;
+  }
+  return { link, expiresAt, emailed };
 }
 
 export async function revokeInvitation(actor: Actor, invitationId: string): Promise<void> {
@@ -154,6 +171,7 @@ export async function listPendingInvitations(actor: Actor): Promise<PendingInvit
 
 export type Member = {
   userId: string;
+  tenantId: string;
   name: string;
   email: string;
   role: MemberRole;
@@ -168,6 +186,7 @@ export async function listMembers(actor: Actor): Promise<Member[]> {
     tx
       .select({
         userId: users.id,
+        tenantId: memberships.tenantId,
         name: users.name,
         email: users.email,
         role: memberships.role,
@@ -294,5 +313,40 @@ export async function acceptInvitation(
     userId: accepted.userId,
     email: accepted.email,
     ...request,
+  });
+}
+
+/**
+ * Removes someone from an organisation beneath (or at) the actor. Their sessions are
+ * revoked at once. If it was their only organisation, the account itself is deleted
+ * (with its password and two-factor data). Admins cannot remove themselves.
+ */
+export async function removeMember(actor: Actor, tenantId: string, userId: string): Promise<void> {
+  if (actor.role !== "admin") throw new UserError("Only admins can remove people.");
+  if (userId === actor.userId) throw new UserError("You cannot remove yourself.");
+
+  const removed = await withTenant(actor.tenantId, async (tx) => {
+    const [row] = await tx
+      .delete(memberships)
+      .where(
+        and(
+          eq(memberships.tenantId, tenantId),
+          eq(memberships.userId, userId),
+          inSubtree(memberships.tenantId, actor.tenantId),
+        ),
+      )
+      .returning({ userId: memberships.userId });
+    if (!row) throw new UserError("That person was not found.");
+    await recordAudit(tx, actor, tenantId, "member.removed", { userId });
+    return row.userId;
+  });
+
+  // Sign-in data is not tenant data and the runtime role cannot touch it, so this part
+  // runs as the owner, for exactly this one user.
+  const db = getDb();
+  await db.transaction(async (tx) => {
+    await tx.execute(sql`delete from sessions where user_id = ${removed}`);
+    const [other] = await tx.select({ id: memberships.id }).from(memberships).where(eq(memberships.userId, removed)).limit(1);
+    if (!other) await tx.delete(users).where(eq(users.id, removed));
   });
 }
