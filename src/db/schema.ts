@@ -422,7 +422,12 @@ export const learners = pgTable(
   (t) => [uniqueIndex("learners_tenant_email_idx").on(t.tenantId, t.email)],
 );
 
-/** A course given to everyone at a customer. */
+export const assignmentKind = pgEnum("assignment_kind", ["standard", "follow_up"]);
+
+/**
+ * A course given to a customer. "standard": everyone, including people added later.
+ * "follow_up": only people who clicked a phishing simulation.
+ */
 export const assignments = pgTable(
   "assignments",
   {
@@ -434,6 +439,7 @@ export const assignments = pgTable(
       .notNull()
       .references(() => courses.id),
     dueOn: date("due_on"),
+    kind: assignmentKind("kind").notNull().default("standard"),
     createdBy: text("created_by").notNull(),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()
@@ -581,4 +587,120 @@ export const customerProgrammes = pgTable(
       .defaultNow(),
   },
   (t) => [uniqueIndex("customer_programmes_tenant_programme_idx").on(t.tenantId, t.programmeId)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Phishing simulation (phase 3)                                      */
+/* ------------------------------------------------------------------ */
+
+export const phishingLanding = pgEnum("phishing_landing", ["teach", "login"]);
+
+/**
+ * Simulated phishing emails. A library like courses: inherited downwards. Placeholder
+ * templates use invented organisations only. Body placeholders: {{first_name}}, {{link}}.
+ */
+export const phishingTemplates = pgTable(
+  "phishing_templates",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerTenantId: uuid("owner_tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    name: text("name").notNull(),
+    difficulty: integer("difficulty").notNull().default(1),
+    senderName: text("sender_name").notNull(),
+    senderLocal: text("sender_local").notNull(),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    landing: phishingLanding("landing").notNull().default("teach"),
+    lesson: text("lesson").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("phishing_templates_owner_idx").on(t.ownerTenantId)],
+);
+
+export const campaignStatus = pgEnum("campaign_status", [
+  "draft",
+  "scheduled",
+  "sending",
+  "completed",
+  "cancelled",
+]);
+
+export const campaigns = pgTable(
+  "campaigns",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    name: text("name").notNull(),
+    templateId: uuid("template_id")
+      .notNull()
+      .references(() => phishingTemplates.id),
+    followUpCourseId: uuid("follow_up_course_id").references(() => courses.id),
+    status: campaignStatus("status").notNull().default("draft"),
+    sendOn: date("send_on").notNull(),
+    department: text("department"),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [index("campaigns_tenant_idx").on(t.tenantId)],
+);
+
+/** One person in a campaign. The tracking token is stored only as a SHA-256 hash. */
+export const campaignRecipients = pgTable(
+  "campaign_recipients",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    campaignId: uuid("campaign_id")
+      .notNull()
+      .references(() => campaigns.id, { onDelete: "cascade" }),
+    learnerId: uuid("learner_id")
+      .notNull()
+      .references(() => learners.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+    visitedAt: timestamp("visited_at", { withTimezone: true }),
+    clickedAt: timestamp("clicked_at", { withTimezone: true }),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }),
+    scannerVisits: integer("scanner_visits").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("campaign_recipients_campaign_learner_idx").on(t.campaignId, t.learnerId),
+    index("campaign_recipients_tenant_idx").on(t.tenantId),
+  ],
+);
+
+/**
+ * What happened to a simulated email: visit (any request), click (confirmed by a real
+ * browser), submit (the practice form was used; nothing typed is ever sent or stored).
+ * No IP addresses are kept.
+ */
+export const campaignEvents = pgTable(
+  "campaign_events",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    recipientId: uuid("recipient_id")
+      .notNull()
+      .references(() => campaignRecipients.id, { onDelete: "cascade" }),
+    type: text("type").notNull(),
+    isScanner: boolean("is_scanner").notNull().default(false),
+    userAgent: text("user_agent"),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("campaign_events_recipient_idx").on(t.recipientId)],
 );

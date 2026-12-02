@@ -80,7 +80,7 @@ async function enrolLearnerInAll(tx: Tx, customerId: string, learnerId: string) 
   await tx.execute(sql`
     insert into ${enrolments} (tenant_id, assignment_id, learner_id)
     select ${customerId}::uuid, a.id, ${learnerId}::uuid from ${assignments} a
-    where a.tenant_id = ${customerId}
+    where a.tenant_id = ${customerId} and a.kind = 'standard'
     on conflict (assignment_id, learner_id) do nothing`);
 }
 
@@ -335,6 +335,7 @@ export async function setLearnerStatus(
 
 export type AssignmentRow = {
   id: string;
+  kind: (typeof assignments.$inferSelect)["kind"];
   courseTitle: string;
   dueOn: string | null;
   createdAt: Date;
@@ -349,6 +350,7 @@ export async function listAssignments(actor: Actor, customerId: string): Promise
     return tx
       .select({
         id: assignments.id,
+        kind: assignments.kind,
         courseTitle: courses.title,
         dueOn: assignments.dueOn,
         createdAt: assignments.createdAt,
@@ -400,10 +402,17 @@ export async function createAssignment(
     if (!course) throw new UserError("That course is not available to this customer.");
 
     const [existing] = await tx
-      .select({ id: assignments.id })
+      .select({ id: assignments.id, kind: assignments.kind })
       .from(assignments)
       .where(and(eq(assignments.tenantId, customerId), eq(assignments.courseId, courseId)))
       .limit(1);
+    if (existing?.kind === "follow_up") {
+      // Given so far only to people who clicked a simulation: now give it to everyone.
+      await tx.update(assignments).set({ kind: "standard", dueOn }).where(eq(assignments.id, existing.id));
+      await enrolActiveLearners(tx, customerId, existing.id);
+      await recordAudit(tx, actor, customerId, "assignment.created", { course: course.title, dueOn, fromFollowUp: true });
+      return existing.id;
+    }
     if (existing) throw new UserError("That course is already assigned to this customer.");
 
     const [row] = await tx

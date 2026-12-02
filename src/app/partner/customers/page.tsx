@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { type CustomerRow, daysUntil, listCustomers } from "@/lib/customers";
+import { clickRates } from "@/lib/phishing";
 import { requireActor } from "@/lib/session";
 
 const licenceLabel: Record<NonNullable<CustomerRow["licence"]>, string> = {
@@ -21,7 +22,7 @@ function licenceText(c: CustomerRow): string {
 
 export default async function CustomersPage() {
   const actor = await requireActor();
-  const customers = await listCustomers(actor);
+  const [customers, rates] = await Promise.all([listCustomers(actor), clickRates(actor)]);
   const showPartner = actor.level !== "msp";
 
   return (
@@ -31,7 +32,7 @@ export default async function CustomersPage() {
         <h1 className="text-xl font-bold">Customers</h1>
         <p className="text-sm text-muted">
           {customers.length} {customers.length === 1 ? "customer" : "customers"}{" "}
-          beneath {actor.tenantName}. Click rate appears once phishing simulations are built.
+          beneath {actor.tenantName}. Click rate covers simulations sent in the last 90 days.
         </p>
         </div>
         <Link
@@ -86,7 +87,7 @@ export default async function CustomersPage() {
                 </td>
                 <td className="px-5 py-3">{c.users}</td>
                 <td className="px-5 py-3">{c.completion !== null ? `${c.completion}%` : "—"}</td>
-                <td className="px-5 py-3 text-muted">—</td>
+                <td className="px-5 py-3">{rates.has(c.id) ? `${rates.get(c.id)}%` : "—"}</td>
                 <td className="px-5 py-3 text-muted">
                   {c.lastActivity ? new Date(c.lastActivity).toLocaleDateString("en-GB") : "—"}
                 </td>

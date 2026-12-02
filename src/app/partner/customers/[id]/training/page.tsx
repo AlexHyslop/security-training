@@ -20,7 +20,7 @@ export default async function TrainingPage({
   const { assignment } = await searchParams;
   const selected = list.find((a) => a.id === assignment) ?? list[0];
   const progress = selected ? await assignmentProgress(actor, customer.id, selected.id) : [];
-  const assigned = new Set(list.map((a) => a.courseTitle));
+  const assigned = new Set(list.filter((a) => a.kind === "standard").map((a) => a.courseTitle));
   const unassigned = available.filter((c) => !assigned.has(c.title));
 
   return (
@@ -44,6 +44,7 @@ export default async function TrainingPage({
               className={`rounded-xl border bg-surface p-5 ${selected?.id === a.id ? "border-accent" : "border-line"}`}
             >
               <div className="font-semibold">{a.courseTitle}</div>
+              {a.kind === "follow_up" ? <div className="text-xs text-amber-800">Follow-up for people who clicked a simulation</div> : null}
               <div className="mt-1 text-sm text-muted">{a.dueOn ? `Due ${a.dueOn}` : "No due date"}</div>
               <div className="mt-3 h-2 rounded-full bg-chip">
                 <div className="h-2 rounded-full bg-accent" style={{ width: `${pct}%` }} />

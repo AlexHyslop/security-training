@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 import { emailMonthlySummaries, emailNewAssignments, pruneLinks, sendReminders, snapshotUsage } from "@/lib/jobs";
+import { sendDueCampaigns } from "@/lib/phishing";
 import { deliverAllProgrammes } from "@/lib/programmes";
 
 /**
@@ -22,8 +23,9 @@ export async function GET(request: Request) {
   const invited = await emailNewAssignments(delivered.map((d) => d.id));
   const reminders = await sendReminders();
   const summaries = await emailMonthlySummaries();
+  const simulations = await sendDueCampaigns();
   const pruned = await pruneLinks();
-  const report = { usage, delivered: delivered.length, invited, reminders, summaries, pruned };
+  const report = { usage, delivered: delivered.length, invited, reminders, summaries, simulations, pruned };
   console.log(`[cron] ${JSON.stringify(report)}`);
   return NextResponse.json(report);
 }

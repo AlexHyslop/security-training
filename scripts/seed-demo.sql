@@ -205,3 +205,35 @@ ON CONFLICT ("id") DO NOTHING;
 INSERT INTO "programme_items" ("id", "programme_id", "owner_tenant_id", "course_id", "month_offset") VALUES
   ('00000000-0000-4000-9000-000000009201', '00000000-0000-4000-9000-000000009002', '00000000-0000-4000-8000-000000000102', '00000000-0000-4000-9000-00000000c101', 0)
 ON CONFLICT ("id") DO NOTHING;
+
+-- Placeholder phishing templates. Invented organisations and domains only: no real
+-- brands. Placeholders: {{first_name}}, {{link}}.
+INSERT INTO "phishing_templates" ("id", "owner_tenant_id", "name", "difficulty", "sender_name", "sender_local", "subject", "body", "landing", "lesson") VALUES
+  ('00000000-0000-4000-9000-00000000f001', '00000000-0000-4000-8000-000000000002', 'Shared document', 1,
+   'Document Sharing', 'documents', 'A document has been shared with you',
+   E'Hi {{first_name}},\n\nA colleague has shared "Q4 budget review.xlsx" with you.\n\nOpen document: {{link}}\n\nThis link expires in 24 hours.',
+   'login',
+   'This was a practice phishing email from your IT team. Warning signs: an unexpected document from no-one in particular, a vague sender, and a deadline. Real shared files come from someone you can name; if in doubt, ask them.'),
+  ('00000000-0000-4000-9000-00000000f002', '00000000-0000-4000-8000-000000000002', 'Parcel could not be delivered', 1,
+   'Delivery Notifications', 'tracking', 'We missed you: delivery attempt failed',
+   E'Hello {{first_name}},\n\nWe tried to deliver your parcel today but nobody was available.\n\nReschedule delivery: {{link}}\n\nA redelivery fee may apply.',
+   'teach',
+   'This was a practice phishing email from your IT team. Fake delivery messages work because most of us are expecting something. Check deliveries on the retailer''s own website or app, not through a link in an email.'),
+  ('00000000-0000-4000-9000-00000000f003', '00000000-0000-4000-8000-000000000002', 'Password expiring', 2,
+   'IT Service Desk', 'it-support', 'Action required: your password expires today',
+   E'Dear {{first_name}},\n\nYour network password expires in 4 hours. To keep access to email and files, confirm your current password now.\n\nKeep my password: {{link}}\n\nIT Service Desk',
+   'login',
+   'This was a practice phishing email from your IT team. Genuine IT teams never ask you to confirm your current password through a link. The urgency ("4 hours") is the giveaway.')
+ON CONFLICT ("id") DO NOTHING;
+
+-- A finished demo campaign at Kestrel Logistics, so results and the isolation check
+-- have data. Recipient tokens are placeholders that cannot be opened.
+INSERT INTO "campaigns" ("id", "tenant_id", "name", "template_id", "follow_up_course_id", "status", "send_on", "created_by", "completed_at") VALUES
+  ('00000000-0000-4000-9000-00000000ca01', '00000000-0000-4000-8000-000000001002', 'November baseline', '00000000-0000-4000-9000-00000000f002',
+   '00000000-0000-4000-9000-00000000c001', 'completed', current_date - 20, 'seed', now() - interval '13 days')
+ON CONFLICT ("id") DO NOTHING;
+INSERT INTO "campaign_recipients" ("id", "tenant_id", "campaign_id", "learner_id", "token_hash", "sent_at", "visited_at", "clicked_at", "scanner_visits") VALUES
+  ('00000000-0000-4000-9000-00000000cb01', '00000000-0000-4000-8000-000000001002', '00000000-0000-4000-9000-00000000ca01', '00000000-0000-4000-9000-0000000f2001', 'seed-not-a-token-1', now() - interval '20 days', now() - interval '20 days', now() - interval '20 days', 1),
+  ('00000000-0000-4000-9000-00000000cb02', '00000000-0000-4000-8000-000000001002', '00000000-0000-4000-9000-00000000ca01', '00000000-0000-4000-9000-0000000f2002', 'seed-not-a-token-2', now() - interval '20 days', now() - interval '20 days', NULL, 1),
+  ('00000000-0000-4000-9000-00000000cb03', '00000000-0000-4000-8000-000000001002', '00000000-0000-4000-9000-00000000ca01', '00000000-0000-4000-9000-0000000f2003', 'seed-not-a-token-3', now() - interval '20 days', NULL, NULL, 0)
+ON CONFLICT ("id") DO NOTHING;

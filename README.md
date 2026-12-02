@@ -44,7 +44,14 @@ Read [`SECURITY.md`](SECURITY.md) first. Every change goes through its checklist
   report per customer (print to PDF), usage statement with CSV exports; monthly
   summary email to MSP admins
 
-Not yet: invitation emails, removing members, phishing simulation.
+- Phishing simulation (phase 3, app side): placeholder templates; per-customer
+  campaigns (everyone or one department, scheduled day, follow-up course for people
+  who click); tracking at `/p/…` that separates real clicks from mail scanners;
+  practice sign-in page that stores nothing; results and delivery checklist; sending
+  through our own Postal mail server (`SIMULATION_MAIL_URL`, `SIMULATION_MAIL_KEY`,
+  `SIMULATION_FROM_DOMAIN`)
+
+Not yet: the mail server itself, invitation emails, removing members.
 
 ## Environment variables for email and the daily job
 

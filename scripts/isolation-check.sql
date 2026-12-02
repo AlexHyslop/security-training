@@ -26,7 +26,7 @@ BEGIN
     -- Tenant-owned tables: exactly the rows in the actor's subtree.
     FOREACH tbl IN ARRAY ARRAY['licences', 'usage_snapshots', 'memberships', 'invitations',
                                 'learners', 'assignments', 'enrolments', 'quiz_attempts', 'learner_links',
-                                'customer_programmes'] LOOP
+                                'customer_programmes', 'campaigns', 'campaign_recipients', 'campaign_events'] LOOP
       EXECUTE format(
         'SELECT count(*) FROM %I x JOIN tenant_ancestors a ON a.descendant_id = x.tenant_id WHERE a.ancestor_id = $1',
         tbl) INTO expected USING actor."id";
@@ -73,7 +73,7 @@ BEGIN
     END IF;
 
     -- Training library: own subtree plus inherited from above, never sideways.
-    FOREACH tbl IN ARRAY ARRAY['courses', 'course_modules', 'quiz_questions', 'programmes', 'programme_items'] LOOP
+    FOREACH tbl IN ARRAY ARRAY['courses', 'course_modules', 'quiz_questions', 'programmes', 'programme_items', 'phishing_templates'] LOOP
       EXECUTE format(
         'SELECT count(*) FROM %I x WHERE EXISTS (SELECT 1 FROM tenant_ancestors a
            WHERE (a.ancestor_id = $1 AND a.descendant_id = x.owner_tenant_id)
@@ -227,6 +227,21 @@ BEGIN
       GET DIAGNOSTICS n = ROW_COUNT;
       IF n > 0 THEN
         failures := failures || format('%s could enrol one customer''s learner on another customer''s course', actor.msp_name);
+      END IF;
+      RAISE EXCEPTION 'undo';
+    EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+    END;
+    checks := checks + 1;
+    BEGIN
+      -- A phishing campaign of customer B sent to a learner of customer A.
+      INSERT INTO "campaign_recipients" ("tenant_id", "campaign_id", "learner_id", "token_hash")
+      SELECT actor.cust_b, c."id", l."id", 'isolation-check'
+      FROM "campaigns" c, "learners" l
+      WHERE c."tenant_id" = actor.cust_b AND l."tenant_id" = actor.cust_a
+      LIMIT 1;
+      GET DIAGNOSTICS n = ROW_COUNT;
+      IF n > 0 THEN
+        failures := failures || format('%s could send one customer''s simulation to another customer''s person', actor.msp_name);
       END IF;
       RAISE EXCEPTION 'undo';
     EXCEPTION WHEN check_violation OR raise_exception THEN NULL;

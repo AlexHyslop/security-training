@@ -12,6 +12,7 @@ import {
   revokeInvitation,
 } from "@/lib/invitations";
 import { recordAudit } from "@/lib/audit";
+import { cancelCampaign, createCampaign, sendCampaignNow } from "@/lib/phishing";
 import { applyProgramme, createProgramme, parseStartDate } from "@/lib/programmes";
 import { requireActor, VIEW_AS_COOKIE } from "@/lib/session";
 import {
@@ -316,6 +317,49 @@ export async function createProgrammeAction(_state: FormState, form: FormData): 
     await createProgramme(actor, { name: parseName(text(form, "name")), description, items });
     revalidatePath("/partner/programmes");
     return { ok: "Programme created." };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+/* ---------- Phishing simulation ---------- */
+
+export async function createCampaignAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    const followUp = text(form, "followUpCourseId");
+    const department = text(form, "department").trim();
+    await createCampaign(actor, customerId, {
+      name: parseName(text(form, "name")),
+      templateId: parseId(text(form, "templateId"), "template"),
+      sendOn: parseStartDate(text(form, "sendOn")),
+      department: department ? department.slice(0, 80) : null,
+      followUpCourseId: followUp ? parseId(followUp, "course") : null,
+    });
+    revalidatePath(`/partner/customers/${customerId}`, "layout");
+    return { ok: "Campaign scheduled." };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function sendCampaignAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    const { sent, remaining } = await sendCampaignNow(actor, customerId, parseId(text(form, "campaignId"), "campaign"));
+    revalidatePath(`/partner/customers/${customerId}`, "layout");
+    return { ok: `Sent ${sent}.${remaining ? ` ${remaining} more to go: press again, or the daily job will finish it.` : ""}` };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function cancelCampaignAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const { actor, customerId } = await customerFrom(form);
+    await cancelCampaign(actor, customerId, parseId(text(form, "campaignId"), "campaign"));
+    revalidatePath(`/partner/customers/${customerId}`, "layout");
+    return { ok: "Campaign cancelled." };
   } catch (error) {
     return toFormError(error);
   }

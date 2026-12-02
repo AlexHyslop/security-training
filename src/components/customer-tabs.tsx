@@ -4,6 +4,7 @@ const tabs = [
   { slug: "", label: "Overview" },
   { slug: "/people", label: "People" },
   { slug: "/training", label: "Training" },
+  { slug: "/phishing", label: "Phishing" },
   { slug: "/report", label: "Report" },
 ];
 
@@ -14,7 +15,7 @@ export function CustomerHeader({
 }: {
   id: string;
   name: string;
-  active: "" | "/people" | "/training" | "/report";
+  active: "" | "/people" | "/training" | "/phishing" | "/report";
 }) {
   return (
     <div className="flex flex-col gap-3">
