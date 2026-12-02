@@ -32,6 +32,15 @@ export default async function SignInPage({
     );
   }
 
+  // Sign-in settings exist for production only, so preview deployments say so plainly.
+  if (!process.env.BETTER_AUTH_SECRET) {
+    return (
+      <Frame>
+        <p className="text-sm text-muted">Sign-in is not set up on this deployment. Use the live site to sign in.</p>
+      </Frame>
+    );
+  }
+
   const { error } = await searchParams;
   if (error !== "no-access" && (await getActor())) redirect("/partner");
   const notice = error ? notices[error] : undefined;

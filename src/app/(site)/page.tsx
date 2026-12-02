@@ -25,7 +25,7 @@ export default function HomePage() {
             every customer run from one console.
           </p>
           <div className="mt-9 flex flex-wrap items-center gap-4">
-            <PartnerButton className="inline-flex h-11 px-5 text-[15px]" label="Get a free partner licence" />
+            <PartnerButton className="inline-flex h-11 px-5 text-[15px]" />
             <Link href="/partners" className="rounded px-1 text-[15px] text-paper underline decoration-rim underline-offset-[6px] hover:decoration-signal focus-visible:outline-2 focus-visible:outline-signal">
               How partnering works
             </Link>
@@ -244,7 +244,7 @@ function ConsolePreview() {
     { name: "Oakwell Accountants", licence: "NFR", users: 7, done: 100, clicks: 0 },
   ];
   return (
-    <div className="chamfer bg-rim p-px" aria-label="Example of the customers screen" role="img">
+    <div className="chamfer min-w-0 bg-rim p-px" aria-label="Example of the customers screen" role="img">
       <div className="chamfer overflow-x-auto bg-paper text-ink">
         <div className="flex items-center justify-between border-b border-line px-5 py-3">
           <span className="text-sm font-semibold">Customers</span>

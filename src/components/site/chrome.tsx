@@ -20,7 +20,7 @@ export function Mark({ className = "" }: { className?: string }) {
   );
 }
 
-export function PartnerButton({ className = "", label = "Become a partner" }: { className?: string; label?: string }) {
+export function PartnerButton({ className = "", label = "Get a free partner licence" }: { className?: string; label?: string }) {
   return (
     <a
       href={PARTNER_CONTACT_HREF}
