@@ -11,28 +11,54 @@ The build plan lives in the SpamBrella project as `claude/build-plan.md`.
 - Neon Postgres (London region) through the Vercel Marketplace, with Drizzle
 - Tailwind CSS; the only stylesheet is `src/app/globals.css`, which holds theme tokens
 
+## Security
+
+Read [`SECURITY.md`](SECURITY.md) first. Every change goes through its checklist.
+
 ## What is here so far
 
-- Project setup and Tailwind theme tokens, with a per-tenant accent colour variable
-- Database schema for the tenant tree, memberships, licences, usage snapshots,
-  inherited settings and the audit log (`src/db/schema.ts`)
-- The tenant visibility rules in one place (`src/lib/tenancy.ts`)
-- Console shell (top bar, breadcrumb, sidebar) and two partner pages on sample data
+- Tenant tree (platform → provider → distributor → MSP → customer), memberships,
+  licences, usage snapshots, inherited settings, audit log (`src/db/schema.ts`)
+- Tenant rules in the database: ancestor table kept by a trigger, a restricted
+  `app_runtime` role and row-level security (`drizzle/0001_tenant_rules.sql`)
+- Tenant visibility in one place (`src/lib/tenancy.ts`)
+- Admin sign-in with Better Auth (email and password, no public sign-up, rate limited)
+- Demo tenant tree and first admin (`scripts/seed-demo.sql`, `scripts/predeploy.ts`)
+- Tenant-isolation check run on every build (`scripts/isolation-check.sql`)
+- Partner console Home and Customers pages reading from the database
 
-Not yet: sign-in, real data, the customer console, the learner app.
+Not yet: two-factor, invitations, create-MSP / create-customer flows, branding
+inheritance in the UI, the customer console, the learner app.
 
-## Setup
+## How a deploy works
 
-1. In Vercel, add **Neon** from the Marketplace to this project and choose the
-   **London (aws-eu-west-2)** region. The region cannot be changed later.
-   Vercel then sets `DATABASE_URL` for the project.
-2. Locally: `npm install`, copy `.env.example` to `.env.local` and fill in
-   `DATABASE_URL` (or run `vercel env pull .env.local`).
-3. Create the tables: `npm run db:generate` then `npm run db:migrate`.
-4. `npm run dev`
+`npm run build` runs `scripts/predeploy.ts` before `next build`:
+
+1. checks `src/db/schema.ts` matches the committed migrations;
+2. applies pending migrations from `drizzle/`;
+3. seeds the demo tenant tree and the first provider admin (`SEED_DEMO=false` turns this off);
+4. runs the tenant-isolation check. Any failure stops the deploy.
+
+The database password stays in Vercel. Nothing needs to be run by hand.
+
+## Setup (Vercel)
+
+1. Add **Neon** from the Marketplace, region **London (aws-eu-west-2)**. Vercel then
+   sets `DATABASE_URL` and `DATABASE_URL_UNPOOLED`.
+2. Add `BETTER_AUTH_SECRET` (generate with `openssl rand -base64 32`).
+3. Add `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` (12+ characters) for the first
+   provider admin. Remove `SEED_ADMIN_PASSWORD` after the first successful deploy.
+4. Redeploy. Sign in at `/sign-in`.
+
+See `.env.example` for every variable.
+
+## Local development
+
+`npm install`, `vercel env pull .env.local`, then `npm run dev`. Use a Neon branch,
+not the production database.
 
 ## Rules
 
-- Every table other than `tenants` carries a `tenant_id`.
+- Every table other than `tenants` and the sign-in tables carries a `tenant_id`.
 - Tenant visibility is decided only in `src/lib/tenancy.ts`.
 - Use Tailwind classes; do not add stylesheets.

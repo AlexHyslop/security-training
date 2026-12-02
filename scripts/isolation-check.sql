@@ -1,0 +1,176 @@
+-- Tenant-isolation check, database layer. Run by scripts/predeploy.ts on every
+-- Vercel build after migrations and the seed; any failure stops the deploy.
+--
+-- For every tenant: act as that tenant through the restricted app_runtime role
+-- (exactly as the app does) and confirm it can read its own subtree, nothing
+-- sideways, nothing below a sibling, and only names and settings above it.
+-- Then confirm writes into another branch are refused.
+-- Everything runs inside a transaction that is rolled back.
+
+BEGIN;
+
+DO $check$
+DECLARE
+  actor record;
+  other record;
+  tbl text;
+  expected bigint;
+  visible bigint;
+  outside bigint;
+  n bigint;
+  failures text[] := '{}';
+  checks int := 0;
+BEGIN
+  FOR actor IN SELECT "id", "name", "level" FROM "tenants" ORDER BY "level", "name" LOOP
+
+    -- Tenant-owned tables: exactly the rows in the actor's subtree.
+    FOREACH tbl IN ARRAY ARRAY['licences', 'usage_snapshots', 'memberships'] LOOP
+      EXECUTE format(
+        'SELECT count(*) FROM %I x JOIN tenant_ancestors a ON a.descendant_id = x.tenant_id WHERE a.ancestor_id = $1',
+        tbl) INTO expected USING actor."id";
+
+      SET LOCAL ROLE app_runtime;
+      PERFORM set_config('app.actor_tenant', actor."id"::text, true);
+      EXECUTE format('SELECT count(*) FROM %I', tbl) INTO visible;
+      EXECUTE format(
+        'SELECT count(*) FROM %I x WHERE NOT EXISTS (SELECT 1 FROM tenant_ancestors a WHERE a.ancestor_id = $1 AND a.descendant_id = x.tenant_id)',
+        tbl) INTO outside USING actor."id";
+      RESET ROLE;
+
+      checks := checks + 1;
+      IF visible <> expected OR outside <> 0 THEN
+        failures := failures || format('%s sees %s %s rows (expected %s, %s outside its subtree)',
+          actor."name", visible, tbl, expected, outside);
+      END IF;
+    END LOOP;
+
+    -- Tenants: own subtree plus the chain above (names only), never sideways.
+    SELECT count(*) INTO expected FROM "tenant_ancestors"
+      WHERE "ancestor_id" = actor."id" OR ("descendant_id" = actor."id" AND "depth" > 0);
+    SET LOCAL ROLE app_runtime;
+    PERFORM set_config('app.actor_tenant', actor."id"::text, true);
+    SELECT count(*) INTO visible FROM "tenants";
+    RESET ROLE;
+    checks := checks + 1;
+    IF visible <> expected THEN
+      failures := failures || format('%s sees %s tenants (expected %s)', actor."name", visible, expected);
+    END IF;
+
+    -- Settings: own subtree plus inherited values from above, never sideways.
+    SELECT count(*) INTO expected FROM "settings" s
+      WHERE EXISTS (SELECT 1 FROM "tenant_ancestors" a
+                    WHERE (a."ancestor_id" = actor."id" AND a."descendant_id" = s."tenant_id")
+                       OR (a."descendant_id" = actor."id" AND a."ancestor_id" = s."tenant_id"));
+    SET LOCAL ROLE app_runtime;
+    PERFORM set_config('app.actor_tenant', actor."id"::text, true);
+    SELECT count(*) INTO visible FROM "settings";
+    RESET ROLE;
+    checks := checks + 1;
+    IF visible <> expected THEN
+      failures := failures || format('%s sees %s settings (expected %s)', actor."name", visible, expected);
+    END IF;
+
+    -- Writes into any tenant outside the actor's subtree must be refused.
+    FOR other IN
+      SELECT t."id", t."name" FROM "tenants" t
+      WHERE NOT EXISTS (SELECT 1 FROM "tenant_ancestors" a
+                        WHERE a."ancestor_id" = actor."id" AND a."descendant_id" = t."id")
+    LOOP
+      SET LOCAL ROLE app_runtime;
+      PERFORM set_config('app.actor_tenant', actor."id"::text, true);
+
+      -- Each attempt runs in its own sub-transaction and is always undone, so a
+      -- leak is reported clearly and cannot affect the checks that follow.
+      checks := checks + 5;
+      BEGIN
+        INSERT INTO "licences" ("tenant_id", "product", "state", "starts_on")
+          VALUES (other."id", 'isolation-check', 'paid', current_date);
+        failures := failures || format('%s could add a licence to %s', actor."name", other."name");
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+      END;
+
+      BEGIN
+        INSERT INTO "tenants" ("parent_id", "level", "name")
+          VALUES (other."id", 'customer', 'isolation-check');
+        failures := failures || format('%s could create a tenant under %s', actor."name", other."name");
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+      END;
+
+      BEGIN
+        UPDATE "licences" SET "state" = 'paid' WHERE "tenant_id" = other."id";
+        GET DIAGNOSTICS n = ROW_COUNT;
+        IF n > 0 THEN
+          failures := failures || format('%s could change %s licence rows of %s', actor."name", n, other."name");
+        END IF;
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+      END;
+
+      BEGIN
+        UPDATE "tenants" SET "name" = 'isolation-check' WHERE "id" = other."id";
+        GET DIAGNOSTICS n = ROW_COUNT;
+        IF n > 0 THEN
+          failures := failures || format('%s could rename %s', actor."name", other."name");
+        END IF;
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+      END;
+
+      BEGIN
+        INSERT INTO "audit_log" ("actor_user_id", "actor_tenant_id", "target_tenant_id", "action")
+          VALUES ('isolation-check', actor."id", other."id", 'isolation-check');
+        failures := failures || format('%s could write audit entries about %s', actor."name", other."name");
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+      END;
+
+      RESET ROLE;
+    END LOOP;
+
+    -- And writes inside the actor's own subtree must still work (the rules are not
+    -- simply refusing everything).
+    IF actor."level" <> 'customer' THEN
+      SET LOCAL ROLE app_runtime;
+      PERFORM set_config('app.actor_tenant', actor."id"::text, true);
+      checks := checks + 1;
+      BEGIN
+        INSERT INTO "tenants" ("parent_id", "level", "name")
+          VALUES (actor."id", 'customer', 'isolation-check child');
+        SELECT count(*) INTO n FROM "tenants" WHERE "name" = 'isolation-check child' AND "parent_id" = actor."id";
+        IF n <> 1 THEN
+          failures := failures || format('%s created a child tenant but cannot see it', actor."name");
+        END IF;
+        -- Undo the child straight away so later tenants' counts are unaffected.
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN OTHERS THEN
+        IF SQLERRM <> 'undo' THEN
+          failures := failures || format('%s could not create a child tenant: %s', actor."name", SQLERRM);
+        END IF;
+      END;
+      RESET ROLE;
+    END IF;
+  END LOOP;
+
+  -- Without an actor set, the runtime role sees nothing at all.
+  PERFORM set_config('app.actor_tenant', '', true);
+  SET LOCAL ROLE app_runtime;
+  SELECT count(*) INTO visible FROM "tenants";
+  SELECT visible + count(*) INTO visible FROM "licences";
+  RESET ROLE;
+  checks := checks + 1;
+  IF visible <> 0 THEN
+    failures := failures || format('with no tenant set, %s rows were visible', visible);
+  END IF;
+
+  IF array_length(failures, 1) > 0 THEN
+    RAISE EXCEPTION 'Tenant isolation check failed (% problems): %',
+      array_length(failures, 1), array_to_string(failures[1:20], '; ');
+  END IF;
+  RAISE NOTICE 'Tenant isolation check passed: % checks across % tenants',
+    checks, (SELECT count(*) FROM "tenants");
+END
+$check$;
+
+ROLLBACK;

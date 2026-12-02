@@ -8,10 +8,13 @@ import { type NavItem, SidebarNav } from "./sidebar-nav";
 export function ConsoleShell({
   breadcrumb,
   nav,
+  account,
   children,
 }: {
   breadcrumb: string[];
   nav: NavItem[];
+  /** Right-hand side of the top bar: signed-in user and sign-out. */
+  account?: ReactNode;
   children: ReactNode;
 }) {
   return (
@@ -21,7 +24,7 @@ export function ConsoleShell({
         <span className="text-line">|</span>
         <ol className="flex items-center gap-2 text-sm text-muted">
           {breadcrumb.map((part, i) => (
-            <li key={part} className="flex items-center gap-2">
+            <li key={`${i}-${part}`} className="flex items-center gap-2">
               {i > 0 ? <span aria-hidden="true">›</span> : null}
               <span
                 className={
@@ -33,6 +36,7 @@ export function ConsoleShell({
             </li>
           ))}
         </ol>
+        {account ? <div className="ml-auto">{account}</div> : null}
       </header>
       <div className="flex flex-1">
         <aside className="w-56 shrink-0 border-r border-line bg-surface">
