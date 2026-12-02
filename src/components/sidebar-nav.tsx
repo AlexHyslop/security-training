@@ -19,6 +19,8 @@ export function SidebarNav({ items }: { items: NavItem[] }) {
           <Link
             key={item.href}
             href={item.href}
+            // Closes the phone menu after choosing a page.
+            onClick={(e) => e.currentTarget.closest("details")?.removeAttribute("open")}
             className={
               active
                 ? "rounded-lg bg-accent/10 px-3 py-2 text-sm font-semibold text-accent"

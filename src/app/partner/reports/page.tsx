@@ -13,7 +13,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold">Reports</h1>
           <p className="text-sm text-muted">Training across every customer beneath {actor.tenantName}, {monthLabel(month)}.</p>
@@ -38,18 +38,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           Download CSV
         </a>
       </div>
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              <th className="px-5 py-3 font-medium">Customer</th>
-              {actor.level !== "msp" ? <th className="px-5 py-3 font-medium">Partner</th> : null}
-              <th className="px-5 py-3 font-medium">People</th>
-              <th className="px-5 py-3 font-medium">Completion</th>
-              <th className="px-5 py-3 font-medium">Done this month</th>
-              <th className="px-5 py-3 font-medium">Overdue</th>
-              <th className="px-5 py-3 font-medium">Avg score</th>
-              <th className="px-5 py-3 font-medium" />
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Customer</th>
+              {actor.level !== "msp" ? <th className="whitespace-nowrap px-5 py-3 font-medium">Partner</th> : null}
+              <th className="whitespace-nowrap px-5 py-3 font-medium">People</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Completion</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Done this month</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Overdue</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Avg score</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>

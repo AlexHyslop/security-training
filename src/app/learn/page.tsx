@@ -18,7 +18,7 @@ export default async function LearnerHome() {
         {items.length === 0 ? <li className="text-muted">Nothing to do right now.</li> : null}
         {items.map((e) => (
           <li key={e.id} className="rounded-xl border border-line bg-surface p-5">
-            <div className="flex items-start justify-between gap-4">
+            <div className="flex flex-wrap items-start justify-between gap-4">
               <div>
                 <h2 className="font-bold">{e.course}</h2>
                 <p className="mt-1 text-sm text-muted">{e.summary}</p>

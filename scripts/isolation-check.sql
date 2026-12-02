@@ -100,7 +100,15 @@ BEGIN
 
       -- Each attempt runs in its own sub-transaction and is always undone, so a
       -- leak is reported clearly and cannot affect the checks that follow.
-      checks := checks + 7;
+      checks := checks + 8;
+      BEGIN
+        INSERT INTO "settings" ("tenant_id", "key", "value")
+          VALUES (other."id", 'isolation-check', '"x"');
+        failures := failures || format('%s could write a setting for %s', actor."name", other."name");
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+      END;
+
       BEGIN
         INSERT INTO "learners" ("tenant_id", "email", "name")
           VALUES (other."id", 'isolation-check@example.invalid', 'isolation-check');
@@ -205,6 +213,89 @@ BEGIN
     RAISE EXCEPTION 'undo';
   EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
   END;
+
+  -- Library items from another branch can never be used, even by referring to their id
+  -- directly (foreign keys do not apply row-level security, so the triggers must).
+  FOR actor IN
+    SELECT m."id" AS msp_id, m."name" AS msp_name,
+           (SELECT c."id" FROM "tenants" c WHERE c."parent_id" = m."id" AND c."level" = 'customer' LIMIT 1) AS cust,
+           (SELECT x."id" FROM "courses" x WHERE NOT EXISTS (SELECT 1 FROM "tenant_ancestors" a WHERE a."ancestor_id" = x."owner_tenant_id" AND a."descendant_id" = m."id")
+              AND NOT EXISTS (SELECT 1 FROM "tenant_ancestors" a WHERE a."ancestor_id" = m."id" AND a."descendant_id" = x."owner_tenant_id") LIMIT 1) AS foreign_course,
+           (SELECT x."id" FROM "phishing_templates" x WHERE NOT EXISTS (SELECT 1 FROM "tenant_ancestors" a WHERE a."ancestor_id" = x."owner_tenant_id" AND a."descendant_id" = m."id")
+              AND NOT EXISTS (SELECT 1 FROM "tenant_ancestors" a WHERE a."ancestor_id" = m."id" AND a."descendant_id" = x."owner_tenant_id") LIMIT 1) AS foreign_template,
+           (SELECT x."id" FROM "phishing_templates" x WHERE EXISTS (SELECT 1 FROM "tenant_ancestors" a WHERE a."ancestor_id" = x."owner_tenant_id" AND a."descendant_id" = m."id") LIMIT 1) AS own_template
+    FROM "tenants" m WHERE m."level" = 'msp'
+  LOOP
+    SET LOCAL ROLE app_runtime;
+    PERFORM set_config('app.actor_tenant', actor.msp_id::text, true);
+
+    IF actor.cust IS NOT NULL AND actor.foreign_course IS NOT NULL THEN
+      checks := checks + 1;
+      BEGIN
+        INSERT INTO "assignments" ("tenant_id", "course_id", "created_by") VALUES (actor.cust, actor.foreign_course, 'isolation-check');
+        failures := failures || format('%s could assign a course from another branch', actor.msp_name);
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+      END;
+    END IF;
+
+    IF actor.cust IS NOT NULL AND actor.foreign_template IS NOT NULL THEN
+      checks := checks + 1;
+      BEGIN
+        INSERT INTO "campaigns" ("tenant_id", "name", "template_id", "send_on", "created_by")
+          VALUES (actor.cust, 'isolation-check', actor.foreign_template, current_date, 'isolation-check');
+        failures := failures || format('%s could use a phishing template from another branch', actor.msp_name);
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+      END;
+    END IF;
+
+    IF actor.cust IS NOT NULL AND actor.own_template IS NOT NULL AND actor.foreign_course IS NOT NULL THEN
+      checks := checks + 1;
+      BEGIN
+        INSERT INTO "campaigns" ("tenant_id", "name", "template_id", "follow_up_course_id", "send_on", "created_by")
+          VALUES (actor.cust, 'isolation-check', actor.own_template, actor.foreign_course, current_date, 'isolation-check');
+        failures := failures || format('%s could use a follow-up course from another branch', actor.msp_name);
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+      END;
+    END IF;
+
+    IF actor.foreign_course IS NOT NULL THEN
+      checks := checks + 1;
+      BEGIN
+        INSERT INTO "programmes" ("id", "owner_tenant_id", "name")
+          VALUES ('00000000-0000-4000-9000-0000000fffff', actor.msp_id, 'isolation-check');
+        INSERT INTO "programme_items" ("programme_id", "owner_tenant_id", "course_id", "month_offset")
+          VALUES ('00000000-0000-4000-9000-0000000fffff', actor.msp_id, actor.foreign_course, 0);
+        failures := failures || format('%s could put a course from another branch in a programme', actor.msp_name);
+        RAISE EXCEPTION 'undo';
+      EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+      END;
+    END IF;
+
+    -- People can only be added to customers, never to an MSP or above.
+    checks := checks + 1;
+    BEGIN
+      INSERT INTO "learners" ("tenant_id", "email", "name") VALUES (actor.msp_id, 'isolation-check@example.invalid', 'x');
+      failures := failures || format('%s could add a learner to an MSP rather than a customer', actor.msp_name);
+      RAISE EXCEPTION 'undo';
+    EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+    END;
+
+    -- The tenant tree itself can only be extended by the trigger, never edited.
+    checks := checks + 1;
+    BEGIN
+      DELETE FROM "tenant_ancestors" WHERE "descendant_id" = actor.msp_id AND "depth" > 0;
+      GET DIAGNOSTICS n = ROW_COUNT;
+      IF n > 0 THEN
+        failures := failures || format('%s could edit the tenant tree', actor.msp_name);
+      END IF;
+      RAISE EXCEPTION 'undo';
+    EXCEPTION WHEN insufficient_privilege OR raise_exception THEN NULL;
+    END;
+    RESET ROLE;
+  END LOOP;
 
   -- Two customers of the same MSP: their training data must never be linked together.
   FOR actor IN

@@ -190,8 +190,10 @@ export async function listLearners(actor: Actor, customerId: string): Promise<Le
         email: learners.email,
         department: learners.department,
         status: learners.status,
-        assigned: sql<number>`(select count(*)::int from ${enrolments} e where e.learner_id = ${learners.id})`,
-        completed: sql<number>`(select count(*)::int from ${enrolments} e where e.learner_id = ${learners.id} and e.status = 'completed')`,
+        // Outer columns are written out in full: in a single-table query Drizzle leaves
+        // the table name off, and "id" would then mean the enrolment's own id.
+        assigned: sql<number>`(select count(*)::int from ${enrolments} e where e.learner_id = "learners"."id")`,
+        completed: sql<number>`(select count(*)::int from ${enrolments} e where e.learner_id = "learners"."id" and e.status = 'completed')`,
       })
       .from(learners)
       .where(eq(learners.tenantId, customerId))

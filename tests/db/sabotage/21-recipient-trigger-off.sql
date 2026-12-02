@@ -1,0 +1,1 @@
+drop trigger campaign_recipients_check on campaign_recipients;

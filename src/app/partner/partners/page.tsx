@@ -25,15 +25,15 @@ export default async function PartnersPage() {
         <p className="text-sm text-muted">Distributors and MSPs beneath {actor.tenantName}.</p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              <th className="px-5 py-3 font-medium">Partner</th>
-              <th className="px-5 py-3 font-medium">Type</th>
-              <th className="px-5 py-3 font-medium">Under</th>
-              <th className="px-5 py-3 font-medium">Customers</th>
-              <th className="px-5 py-3 font-medium" />
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Partner</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Type</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Under</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Customers</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>

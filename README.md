@@ -85,6 +85,17 @@ See `.env.example` for every variable.
 `npm install`, `vercel env pull .env.local`, then `npm run dev`. Use a Neon branch,
 not the production database.
 
+## Tests
+
+- `npm test`: unit tests (CSV, validation, email rendering, scanner detection,
+  learner cookie signing). No database needed.
+- `npm run test:db`: database tests against a local PostgreSQL 16+ superuser
+  connection (`PGHOST`, `PGPORT`, `PGUSER`). Applies every migration from scratch,
+  seeds twice, runs the isolation check, then breaks each rule in
+  `tests/db/sabotage/` one at a time and fails if the isolation check does not catch
+  it. Add a sabotage file for every new rule.
+- Every Vercel build runs the isolation check against the real database.
+
 ## Rules
 
 - Every table other than `tenants` and the sign-in tables carries a `tenant_id`.

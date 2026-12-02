@@ -19,16 +19,16 @@ export default async function TeamPage() {
         <p className="text-sm text-muted">Admins at {actor.tenantName} and the partners beneath it.</p>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              <th className="px-5 py-3 font-medium">Name</th>
-              <th className="px-5 py-3 font-medium">Email</th>
-              <th className="px-5 py-3 font-medium">Organisation</th>
-              <th className="px-5 py-3 font-medium">Role</th>
-              <th className="px-5 py-3 font-medium">Two-factor</th>
-              <th className="px-5 py-3 font-medium" />
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Name</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Email</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Organisation</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Role</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Two-factor</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>
@@ -70,7 +70,7 @@ export default async function TeamPage() {
           <h2 className="text-base font-bold">Pending invitations</h2>
           <ul className="mt-3 flex flex-col gap-3 text-sm">
             {pending.map((p) => (
-              <li key={p.id} className="flex items-center justify-between gap-4">
+              <li key={p.id} className="flex flex-wrap items-center justify-between gap-4">
                 <span>
                   <span className="font-medium">{p.email}</span>
                   <span className="text-muted">

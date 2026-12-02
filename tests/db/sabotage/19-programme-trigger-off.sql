@@ -1,0 +1,1 @@
+drop trigger customer_programmes_check on customer_programmes;

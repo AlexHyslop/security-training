@@ -39,16 +39,16 @@ export default async function ReportPage({ params }: { params: Promise<{ id: str
           Download CSV
         </a>
       </div>
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              <th className="px-5 py-3 font-medium">Name</th>
-              <th className="px-5 py-3 font-medium">Course</th>
-              <th className="px-5 py-3 font-medium">Status</th>
-              <th className="px-5 py-3 font-medium">Score</th>
-              <th className="px-5 py-3 font-medium">Completed</th>
-              <th className="px-5 py-3 font-medium" />
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Name</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Course</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Status</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Score</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Completed</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>

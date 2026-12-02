@@ -59,7 +59,7 @@ export default async function TrainingPage({
 
       {selected ? (
         <section className="rounded-xl border border-line bg-surface">
-          <div className="flex items-center justify-between gap-4 border-b border-line p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line p-5">
             <h2 className="text-base font-bold">{selected.courseTitle}</h2>
             <ActionForm action={emailAssignmentAction} submitLabel="Email everyone who hasn't finished" pendingLabel="Sending…" tone="secondary" className="flex flex-col items-end gap-2">
               <input type="hidden" name="customerId" value={customer.id} />
@@ -69,12 +69,12 @@ export default async function TrainingPage({
           <table className="w-full text-left text-sm">
             <thead className="border-b border-line text-muted">
               <tr>
-                <th className="px-5 py-3 font-medium">Name</th>
-                <th className="px-5 py-3 font-medium">Department</th>
-                <th className="px-5 py-3 font-medium">Status</th>
-                <th className="px-5 py-3 font-medium">Score</th>
-                <th className="px-5 py-3 font-medium">Last emailed</th>
-                <th className="px-5 py-3 font-medium" />
+                <th className="whitespace-nowrap px-5 py-3 font-medium">Name</th>
+                <th className="whitespace-nowrap px-5 py-3 font-medium">Department</th>
+                <th className="whitespace-nowrap px-5 py-3 font-medium">Status</th>
+                <th className="whitespace-nowrap px-5 py-3 font-medium">Score</th>
+                <th className="whitespace-nowrap px-5 py-3 font-medium">Last emailed</th>
+                <th className="whitespace-nowrap px-5 py-3 font-medium" />
               </tr>
             </thead>
             <tbody>

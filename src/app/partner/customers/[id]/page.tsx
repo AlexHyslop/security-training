@@ -58,7 +58,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
         </p>
         {customer.id !== actor.tenantId ? (
           <div className="mt-4">
-            <ActionForm action={setLicenceAction} submitLabel="Change licence" className="flex items-end gap-3">
+            <ActionForm action={setLicenceAction} submitLabel="Change licence" className="flex flex-wrap items-end gap-3">
               <input type="hidden" name="customerId" value={customer.id} />
               <label className={labelClass}>
                 New licence

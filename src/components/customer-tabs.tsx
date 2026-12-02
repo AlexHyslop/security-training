@@ -23,15 +23,15 @@ export function CustomerHeader({
         ← Customers
       </Link>
       <h1 className="text-xl font-bold">{name}</h1>
-      <nav className="flex gap-1 border-b border-line">
+      <nav className="-mx-1 flex gap-1 overflow-x-auto border-b border-line px-1">
         {tabs.map((t) => (
           <Link
             key={t.slug}
             href={`/partner/customers/${id}${t.slug}`}
             className={
               t.slug === active
-                ? "-mb-px border-b-2 border-accent px-3 py-2 text-sm font-semibold text-accent"
-                : "px-3 py-2 text-sm font-medium text-muted hover:text-ink"
+                ? "-mb-px shrink-0 border-b-2 border-accent px-3 py-2 text-sm font-semibold text-accent"
+                : "shrink-0 px-3 py-2 text-sm font-medium text-muted hover:text-ink"
             }
           >
             {t.label}

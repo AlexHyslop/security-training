@@ -17,15 +17,15 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
         link; they do not need an account.
       </p>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              <th className="px-5 py-3 font-medium">Name</th>
-              <th className="px-5 py-3 font-medium">Email</th>
-              <th className="px-5 py-3 font-medium">Department</th>
-              <th className="px-5 py-3 font-medium">Courses done</th>
-              <th className="px-5 py-3 font-medium" />
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Name</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Email</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Department</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Courses done</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>
@@ -48,7 +48,7 @@ export default async function PeoplePage({ params }: { params: Promise<{ id: str
                 <td className="px-5 py-3">
                   <div className="flex flex-col items-end gap-2">
                     {p.status === "active" ? (
-                      <ActionForm action={learnerLinkAction} submitLabel="Copy link" pendingLabel="Creating…" tone="secondary" className="flex w-80 flex-col items-end gap-2">
+                      <ActionForm action={learnerLinkAction} submitLabel="Copy link" pendingLabel="Creating…" tone="secondary" className="flex w-56 flex-col items-end gap-2 sm:w-80">
                         <input type="hidden" name="customerId" value={customer.id} />
                         <input type="hidden" name="learnerId" value={p.id} />
                       </ActionForm>

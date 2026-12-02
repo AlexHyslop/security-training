@@ -237,3 +237,46 @@ INSERT INTO "campaign_recipients" ("id", "tenant_id", "campaign_id", "learner_id
   ('00000000-0000-4000-9000-00000000cb02', '00000000-0000-4000-8000-000000001002', '00000000-0000-4000-9000-00000000ca01', '00000000-0000-4000-9000-0000000f2002', 'seed-not-a-token-2', now() - interval '20 days', now() - interval '20 days', NULL, 1),
   ('00000000-0000-4000-9000-00000000cb03', '00000000-0000-4000-8000-000000001002', '00000000-0000-4000-9000-00000000ca01', '00000000-0000-4000-9000-0000000f2003', 'seed-not-a-token-3', now() - interval '20 days', NULL, NULL, 0)
 ON CONFLICT ("id") DO NOTHING;
+
+-- Rows that give the isolation check something to catch in every table (a check over
+-- empty tables proves nothing). None of these can be used to sign in or to open
+-- anything: the demo admins have no password, and the token hashes match no token.
+INSERT INTO "users" ("id", "name", "email", "email_verified") VALUES
+  ('demo-admin-northgate', 'Demo admin (cannot sign in)', 'demo-admin@northgate-it.example', false),
+  ('demo-admin-brightline', 'Demo admin (cannot sign in)', 'demo-admin@brightline-msp.example', false)
+ON CONFLICT ("id") DO NOTHING;
+INSERT INTO "memberships" ("tenant_id", "user_id", "role") VALUES
+  ('00000000-0000-4000-8000-000000000100', 'demo-admin-northgate', 'admin'),
+  ('00000000-0000-4000-8000-000000000102', 'demo-admin-brightline', 'admin')
+ON CONFLICT ("tenant_id", "user_id") DO NOTHING;
+
+INSERT INTO "invitations" ("id", "tenant_id", "email", "role", "token_hash", "invited_by", "expires_at", "revoked_at") VALUES
+  ('00000000-0000-4000-9000-0000000ee001', '00000000-0000-4000-8000-000000000100', 'withdrawn@northgate-it.example', 'technician',
+   'seed-not-a-token-invitation', 'demo-admin-northgate', now() + interval '7 days', now())
+ON CONFLICT ("id") DO NOTHING;
+
+INSERT INTO "quiz_attempts" ("id", "tenant_id", "enrolment_id", "answers", "score", "passed") VALUES
+  ('00000000-0000-4000-9000-0000000dd001', '00000000-0000-4000-8000-000000001001', '00000000-0000-4000-9000-0000000b1001', '{}', 100, true),
+  ('00000000-0000-4000-9000-0000000dd002', '00000000-0000-4000-8000-000000001001', '00000000-0000-4000-9000-0000000b1002', '{}', 80, true)
+ON CONFLICT ("id") DO NOTHING;
+
+INSERT INTO "campaign_events" ("id", "tenant_id", "recipient_id", "type", "is_scanner") VALUES
+  ('00000000-0000-4000-9000-0000000cc001', '00000000-0000-4000-8000-000000001002', '00000000-0000-4000-9000-00000000cb01', 'click', false),
+  ('00000000-0000-4000-9000-0000000cc002', '00000000-0000-4000-8000-000000001002', '00000000-0000-4000-9000-00000000cb02', 'visit', true)
+ON CONFLICT ("id") DO NOTHING;
+
+INSERT INTO "phishing_templates" ("id", "owner_tenant_id", "name", "difficulty", "sender_name", "sender_local", "subject", "body", "landing", "lesson") VALUES
+  ('00000000-0000-4000-9000-00000000f101', '00000000-0000-4000-8000-000000000102', 'Brightline: helpdesk ticket', 1,
+   'Helpdesk', 'helpdesk', 'Your ticket has been updated', E'Hi {{first_name}},\n\nView your ticket: {{link}}', 'teach',
+   'This was a practice phishing email from Brightline. Check ticket updates in the helpdesk portal itself.')
+ON CONFLICT ("id") DO NOTHING;
+
+-- An expired learner link (unusable: the hash matches no token) and a running programme,
+-- for the same reason as above.
+INSERT INTO "learner_links" ("id", "tenant_id", "learner_id", "token_hash", "expires_at") VALUES
+  ('00000000-0000-4000-9000-0000000ab001', '00000000-0000-4000-8000-000000001001', '00000000-0000-4000-9000-0000000f1001',
+   'seed-not-a-token-link', now() - interval '1 day')
+ON CONFLICT ("id") DO NOTHING;
+INSERT INTO "customer_programmes" ("id", "tenant_id", "programme_id", "starts_on", "applied_by") VALUES
+  ('00000000-0000-4000-9000-0000000ac001', '00000000-0000-4000-8000-000000001001', '00000000-0000-4000-9000-000000009001', current_date - 30, 'seed')
+ON CONFLICT ("id") DO NOTHING;

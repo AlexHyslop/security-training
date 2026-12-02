@@ -136,7 +136,7 @@ export function TwoFactorPanel({ enabled, canDisable }: { enabled: boolean; canD
           Key: <span className="break-all font-mono">{secretFrom(setup.totpURI)}</span>
         </p>
         <BackupCodes codes={setup.backupCodes} />
-        <form onSubmit={confirm} className="flex items-end gap-3">
+        <form onSubmit={confirm} className="flex flex-wrap items-end gap-3">
           <label className="flex flex-col gap-1.5 text-sm font-medium">
             6-digit code
             <input

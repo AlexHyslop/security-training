@@ -33,7 +33,7 @@ export default async function PartnerLayout({ children }: { children: ReactNode 
   return (
     <div style={style}>
       {actor.viewedFrom ? (
-        <form action={stopViewAsAction} className="flex items-center justify-center gap-4 bg-amber-100 px-4 py-2 text-sm text-amber-950">
+        <form action={stopViewAsAction} className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 bg-amber-100 px-4 py-2 text-center text-sm text-amber-950">
           <span>
             Viewing as <strong>{actor.tenantName}</strong> from {actor.viewedFrom.tenantName}. Everything you do here is
             recorded.
@@ -48,7 +48,7 @@ export default async function PartnerLayout({ children }: { children: ReactNode 
         nav={nav}
         account={
           <form action={signOut} className="flex items-center gap-3 text-sm">
-            <span className="text-muted">{actor.email}</span>
+            <span className="hidden text-muted sm:inline">{actor.email}</span>
             <button
               type="submit"
               className="rounded-full border border-line px-3 py-1 font-medium hover:bg-chip"

@@ -27,7 +27,7 @@ export default async function CustomersPage() {
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
         <h1 className="text-xl font-bold">Customers</h1>
         <p className="text-sm text-muted">
@@ -43,17 +43,17 @@ export default async function CustomersPage() {
         </Link>
       </div>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              <th className="px-5 py-3 font-medium">Customer</th>
-              {showPartner ? <th className="px-5 py-3 font-medium">Partner</th> : null}
-              <th className="px-5 py-3 font-medium">Licence</th>
-              <th className="px-5 py-3 font-medium">Users</th>
-              <th className="px-5 py-3 font-medium">Completion</th>
-              <th className="px-5 py-3 font-medium">Click rate</th>
-              <th className="px-5 py-3 font-medium">Last activity</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Customer</th>
+              {showPartner ? <th className="whitespace-nowrap px-5 py-3 font-medium">Partner</th> : null}
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Licence</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Users</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Completion</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Click rate</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Last activity</th>
             </tr>
           </thead>
           <tbody>

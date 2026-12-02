@@ -33,7 +33,7 @@ export default async function PartnerHomePage() {
         <p className="text-sm text-muted">{actor.tenantName}</p>
       </div>
 
-      <div className="grid grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {tiles.map((tile) => (
           <div key={tile.label} className="rounded-xl border border-line bg-surface p-5">
             <div className="text-sm text-muted">{tile.label}</div>

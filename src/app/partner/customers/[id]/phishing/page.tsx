@@ -70,17 +70,17 @@ export default async function PhishingPage({
         </details>
       </section>
 
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              <th className="px-5 py-3 font-medium">Campaign</th>
-              <th className="px-5 py-3 font-medium">Send on</th>
-              <th className="px-5 py-3 font-medium">Status</th>
-              <th className="px-5 py-3 font-medium">Sent</th>
-              <th className="px-5 py-3 font-medium">Clicked</th>
-              <th className="px-5 py-3 font-medium">Used the form</th>
-              <th className="px-5 py-3 font-medium">Scanner only</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Campaign</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Send on</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Status</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Sent</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Clicked</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Used the form</th>
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Scanner only</th>
             </tr>
           </thead>
           <tbody>
@@ -139,9 +139,9 @@ export default async function PhishingPage({
             <table className="w-full text-left text-sm">
               <thead className="border-b border-line text-muted">
                 <tr>
-                  <th className="px-5 py-3 font-medium">Name</th>
-                  <th className="px-5 py-3 font-medium">Department</th>
-                  <th className="px-5 py-3 font-medium">Result</th>
+                  <th className="whitespace-nowrap px-5 py-3 font-medium">Name</th>
+                  <th className="whitespace-nowrap px-5 py-3 font-medium">Department</th>
+                  <th className="whitespace-nowrap px-5 py-3 font-medium">Result</th>
                 </tr>
               </thead>
               <tbody>

@@ -14,7 +14,7 @@ import {
 } from "@/db/schema";
 import { recordAudit } from "@/lib/audit";
 import { appBaseURL } from "@/lib/base-url";
-import { escapeHtml } from "@/lib/email";
+import { renderEmail } from "@/lib/phishing-render";
 import { looksLikeScanner } from "@/lib/scanner";
 import { sendSimulation, simulationMailConfigured } from "@/lib/simulation-mail";
 import { type Actor, inSubtree, type Tx, withTenant } from "@/lib/tenancy";
@@ -204,19 +204,6 @@ export async function cancelCampaign(actor: Actor, customerId: string, campaignI
     if (!row) throw new UserError("That campaign cannot be cancelled.");
     await recordAudit(tx, actor, customerId, "campaign.cancelled", { name: row.name });
   });
-}
-
-/** Fills a template for one person. Text is escaped for the HTML version. */
-function renderEmail(body: string, firstName: string, url: string) {
-  const text = body.replaceAll("{{first_name}}", firstName).replaceAll("{{link}}", url);
-  const html = `<!doctype html><html><body style="font-family:Arial,sans-serif;font-size:15px;line-height:1.5;color:#222">${escapeHtml(body)
-    .replaceAll("{{first_name}}", escapeHtml(firstName))
-    .split(/\n{2,}/)
-    .map((p) => `<p>${p.replace(/\n/g, "<br>")}</p>`)
-    .join("")
-    .replace(/([^<>]*?):\s*\{\{link\}\}/g, (_m, label: string) => `<a href="${escapeHtml(url)}">${label.trim()}</a>`)
-    .replaceAll("{{link}}", `<a href="${escapeHtml(url)}">${escapeHtml(url)}</a>`)}</body></html>`;
-  return { text, html };
 }
 
 /**

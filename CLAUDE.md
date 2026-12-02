@@ -15,3 +15,6 @@ explicit agreement first.
 - Use Tailwind classes; the only stylesheet is `src/app/globals.css`.
 - Push to a branch first. The Vercel preview build runs migrations, the seed and the
   isolation check; merge to `main` only when it passes.
+- In a Drizzle `sql` subquery that refers to the outer table, write the outer column
+  in full (`"learners"."id"`). In single-table queries Drizzle omits the table name,
+  so `${learners.id}` becomes `"id"` and silently binds to the subquery's own table.

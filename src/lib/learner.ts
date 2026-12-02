@@ -1,4 +1,4 @@
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { getDb } from "@/db";
@@ -14,6 +14,7 @@ import {
   tenants,
 } from "@/db/schema";
 import { recordAudit } from "@/lib/audit";
+import { LEARNER_COOKIE, readSessionValue } from "@/lib/learner-cookie";
 import { resolveAccentFor } from "@/lib/branding";
 import { hashLinkToken, trainingLicenceActive } from "@/lib/training";
 import { withTenant } from "@/lib/tenancy";
@@ -32,37 +33,7 @@ import { UserError } from "@/lib/validation";
  * The cookie is signed with a key derived from BETTER_AUTH_SECRET.
  */
 
-export const LEARNER_COOKIE = "learner_session";
-const SESSION_HOURS = 12;
-
-function signingKey(): Buffer {
-  const secret = process.env.BETTER_AUTH_SECRET;
-  if (!secret) throw new Error("BETTER_AUTH_SECRET is not set");
-  return createHmac("sha256", secret).update("learner-session-v1").digest();
-}
-
-function sign(payload: string): string {
-  return createHmac("sha256", signingKey()).update(payload).digest("base64url");
-}
-
-export function makeSessionValue(linkId: string): { value: string; maxAge: number } {
-  const exp = Math.floor(Date.now() / 1000) + SESSION_HOURS * 3600;
-  const payload = `${linkId}.${exp}`;
-  return { value: `${payload}.${sign(payload)}`, maxAge: SESSION_HOURS * 3600 };
-}
-
-function readSessionValue(value: string | undefined): string | null {
-  if (!value) return null;
-  const parts = value.split(".");
-  if (parts.length !== 3) return null;
-  const [linkId, exp, sig] = parts as [string, string, string];
-  const expected = Buffer.from(sign(`${linkId}.${exp}`));
-  const given = Buffer.from(sig);
-  if (expected.length !== given.length || !timingSafeEqual(expected, given)) return null;
-  if (Number(exp) < Date.now() / 1000) return null;
-  if (!/^[0-9a-f-]{36}$/.test(linkId)) return null;
-  return linkId;
-}
+export { LEARNER_COOKIE, makeSessionValue } from "@/lib/learner-cookie";
 
 /** Looks up a link token from /l/<token>. The token is the credential, so this reads by hash only. */
 export async function exchangeLinkToken(rawToken: string): Promise<string | null> {

@@ -7,7 +7,9 @@
     "build": "tsx scripts/predeploy.ts && next build",
     "start": "next start",
     "db:generate": "drizzle-kit generate",
-    "db:predeploy": "tsx scripts/predeploy.ts"
+    "db:predeploy": "tsx scripts/predeploy.ts",
+    "test": "tsx --test tests/*.test.ts",
+    "test:db": "tests/db/run.sh"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.0.0",

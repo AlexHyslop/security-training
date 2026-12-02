@@ -29,7 +29,7 @@ export default async function MonthlyReportPage({
         <p className="text-sm text-muted">Use your browser&apos;s print option to save as PDF.</p>
       </div>
 
-      <article className="rounded-2xl border border-line bg-surface p-10">
+      <article className="rounded-2xl border border-line bg-surface p-5 sm:p-10">
         <header className="border-b-4 border-accent pb-6">
           <p className="text-sm font-semibold uppercase tracking-widest text-accent">Security training report</p>
           <h2 className="mt-2 text-3xl font-bold">{customer.name}</h2>

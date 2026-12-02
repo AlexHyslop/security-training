@@ -14,7 +14,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="flex max-w-5xl flex-col gap-6">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-bold">Usage statement</h1>
           <p className="text-sm text-muted">
@@ -23,7 +23,7 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
         </div>
         <MonthPicker month={month} action="/partner/usage" />
       </div>
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-line bg-surface p-5">
           <div className="text-sm text-muted">Active people</div>
           <div className="mt-1 text-2xl font-bold">{total}</div>
@@ -40,14 +40,14 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
           Download CSV
         </a>
       </div>
-      <div className="overflow-hidden rounded-xl border border-line bg-surface">
+      <div className="overflow-x-auto rounded-xl border border-line bg-surface">
         <table className="w-full text-left text-sm">
           <thead className="border-b border-line text-muted">
             <tr>
-              {!byMsp ? <th className="px-5 py-3 font-medium">Customer</th> : null}
-              <th className="px-5 py-3 font-medium">MSP</th>
-              {!byMsp ? <th className="px-5 py-3 font-medium">Licence</th> : null}
-              <th className="px-5 py-3 font-medium">Active people</th>
+              {!byMsp ? <th className="whitespace-nowrap px-5 py-3 font-medium">Customer</th> : null}
+              <th className="whitespace-nowrap px-5 py-3 font-medium">MSP</th>
+              {!byMsp ? <th className="whitespace-nowrap px-5 py-3 font-medium">Licence</th> : null}
+              <th className="whitespace-nowrap px-5 py-3 font-medium">Active people</th>
             </tr>
           </thead>
           <tbody>
