@@ -1,14 +1,16 @@
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { getAuth } from "@/lib/auth";
-import { type Actor, resolveActor, type TenantLevel } from "@/lib/tenancy";
+import { type Actor, resolveActor, type TenantLevel, viewAsActor } from "@/lib/tenancy";
 
 export type SignedInActor = Actor & {
   email: string;
   name: string;
   twoFactorEnabled: boolean;
 };
+
+export const VIEW_AS_COOKIE = "view_as";
 
 /** Levels whose admins must use two-factor before they can do anything (also enforced in src/lib/auth.ts). */
 export const twoFactorRequiredLevels: readonly TenantLevel[] = ["platform", "provider", "distributor"];
@@ -17,8 +19,8 @@ const getSession = cache(async () =>
   getAuth().api.getSession({ headers: await headers() }),
 );
 
-/** The signed-in admin, or null. Cached for the length of one request. */
-export const getActor = cache(async (): Promise<SignedInActor | null> => {
+/** The signed-in admin as themselves, ignoring "view as". Cached for one request. */
+export const getRealActor = cache(async (): Promise<SignedInActor | null> => {
   const session = await getSession();
   if (!session) return null;
   const actor = await resolveActor(session.user.id);
@@ -31,8 +33,25 @@ export const getActor = cache(async (): Promise<SignedInActor | null> => {
   };
 });
 
+/**
+ * The signed-in admin, or null. While "view as" is on, this is the viewed tenant, with
+ * viewedFrom set. The cookie is only honoured for a distributor or MSP strictly beneath
+ * the real tenant and is re-checked on every request, so a stale or edited cookie is
+ * simply ignored.
+ */
+export const getActor = cache(async (): Promise<SignedInActor | null> => {
+  const real = await getRealActor();
+  if (!real) return null;
+  const viewAs = (await cookies()).get(VIEW_AS_COOKIE)?.value;
+  if (!viewAs || !/^[0-9a-f-]{36}$/.test(viewAs)) return real;
+  const viewed = await viewAsActor(real, viewAs);
+  return viewed ? { ...real, ...viewed } : real;
+});
+
 export function mustSetUpTwoFactor(actor: SignedInActor): boolean {
-  return twoFactorRequiredLevels.includes(actor.level) && !actor.twoFactorEnabled;
+  if (actor.twoFactorEnabled) return false;
+  // Only higher levels can view as, so viewing as always counts as a required level.
+  return Boolean(actor.viewedFrom) || twoFactorRequiredLevels.includes(actor.level);
 }
 
 /**
@@ -42,13 +61,14 @@ export function mustSetUpTwoFactor(actor: SignedInActor): boolean {
  *
  * Admins at levels that require two-factor are sent to set it up before anything
  * else; only the account page (and the shell around it) passes allowWithoutTwoFactor.
+ * `real: true` ignores "view as" (for starting and stopping it).
  */
 export async function requireActor(
-  options: { allowWithoutTwoFactor?: boolean } = {},
+  options: { allowWithoutTwoFactor?: boolean; real?: boolean } = {},
 ): Promise<SignedInActor> {
   const session = await getSession();
   if (!session) redirect("/sign-in");
-  const actor = await getActor();
+  const actor = options.real ? await getRealActor() : await getActor();
   if (!actor) redirect("/sign-in?error=no-access");
   if (!options.allowWithoutTwoFactor && mustSetUpTwoFactor(actor)) {
     redirect("/partner/account?setup=two-factor");

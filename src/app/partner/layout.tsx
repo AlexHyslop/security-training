@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { stopViewAsAction } from "@/app/partner/actions";
 import { signOut } from "@/app/sign-in/actions";
 import { ConsoleShell } from "@/components/console-shell";
 import { resolveAccent } from "@/lib/branding";
@@ -14,7 +15,10 @@ export default async function PartnerLayout({ children }: { children: ReactNode 
   const nav = [
     { href: "/partner", label: "Home" },
     { href: "/partner/customers", label: "Customers" },
+    { href: "/partner/programmes", label: "Programmes" },
     { href: "/partner/library", label: "Library" },
+    { href: "/partner/reports", label: "Reports" },
+    { href: "/partner/usage", label: "Usage" },
     ...(actor.level === "provider" || actor.level === "distributor" || actor.level === "platform"
       ? [{ href: "/partner/partners", label: "Partners" }]
       : []),
@@ -28,6 +32,17 @@ export default async function PartnerLayout({ children }: { children: ReactNode 
 
   return (
     <div style={style}>
+      {actor.viewedFrom ? (
+        <form action={stopViewAsAction} className="flex items-center justify-center gap-4 bg-amber-100 px-4 py-2 text-sm text-amber-950">
+          <span>
+            Viewing as <strong>{actor.tenantName}</strong> from {actor.viewedFrom.tenantName}. Everything you do here is
+            recorded.
+          </span>
+          <button type="submit" className="rounded-full border border-amber-400 px-3 py-0.5 font-semibold hover:bg-amber-200">
+            Stop viewing as
+          </button>
+        </form>
+      ) : null}
       <ConsoleShell
         breadcrumb={breadcrumb}
         nav={nav}

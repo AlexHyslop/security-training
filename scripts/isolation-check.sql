@@ -25,7 +25,8 @@ BEGIN
 
     -- Tenant-owned tables: exactly the rows in the actor's subtree.
     FOREACH tbl IN ARRAY ARRAY['licences', 'usage_snapshots', 'memberships', 'invitations',
-                                'learners', 'assignments', 'enrolments', 'quiz_attempts', 'learner_links'] LOOP
+                                'learners', 'assignments', 'enrolments', 'quiz_attempts', 'learner_links',
+                                'customer_programmes'] LOOP
       EXECUTE format(
         'SELECT count(*) FROM %I x JOIN tenant_ancestors a ON a.descendant_id = x.tenant_id WHERE a.ancestor_id = $1',
         tbl) INTO expected USING actor."id";
@@ -72,7 +73,7 @@ BEGIN
     END IF;
 
     -- Training library: own subtree plus inherited from above, never sideways.
-    FOREACH tbl IN ARRAY ARRAY['courses', 'course_modules', 'quiz_questions'] LOOP
+    FOREACH tbl IN ARRAY ARRAY['courses', 'course_modules', 'quiz_questions', 'programmes', 'programme_items'] LOOP
       EXECUTE format(
         'SELECT count(*) FROM %I x WHERE EXISTS (SELECT 1 FROM tenant_ancestors a
            WHERE (a.ancestor_id = $1 AND a.descendant_id = x.owner_tenant_id)
@@ -186,6 +187,24 @@ BEGIN
       RESET ROLE;
     END IF;
   END LOOP;
+
+  -- A customer may only run a programme owned by itself or above it: Brightline's
+  -- programmes or courses can never reach a Northgate customer, even via the owner role.
+  checks := checks + 1;
+  BEGIN
+    INSERT INTO "customer_programmes" ("tenant_id", "programme_id", "starts_on", "applied_by")
+    SELECT c."id", p."id", current_date, 'isolation-check'
+    FROM "tenants" c, "programmes" p
+    WHERE c."level" = 'customer'
+      AND NOT EXISTS (SELECT 1 FROM "tenant_ancestors" a WHERE a."ancestor_id" = p."owner_tenant_id" AND a."descendant_id" = c."id")
+    LIMIT 1;
+    GET DIAGNOSTICS n = ROW_COUNT;
+    IF n > 0 THEN
+      failures := failures || 'a customer could be given a programme from outside its branch'::text;
+    END IF;
+    RAISE EXCEPTION 'undo';
+  EXCEPTION WHEN check_violation OR raise_exception THEN NULL;
+  END;
 
   -- Two customers of the same MSP: their training data must never be linked together.
   FOR actor IN

@@ -2,11 +2,12 @@ import Link from "next/link";
 import { createCustomerAction } from "@/app/partner/actions";
 import { ActionForm, fieldClass, labelClass } from "@/components/action-form";
 import { requireActor } from "@/lib/session";
+import { listProgrammes } from "@/lib/programmes";
 import { possibleParents } from "@/lib/tenants";
 
 export default async function NewCustomerPage() {
   const actor = await requireActor();
-  const parents = await possibleParents(actor, "customer");
+  const [parents, programmes] = await Promise.all([possibleParents(actor, "customer"), listProgrammes(actor)]);
 
   return (
     <div className="flex max-w-xl flex-col gap-6">
@@ -53,6 +54,20 @@ export default async function NewCustomerPage() {
                 <option value="nfr">NFR (not for resale)</option>
                 <option value="paid">Paid</option>
               </select>
+            </label>
+            <label className={labelClass}>
+              Programme
+              <select name="programmeId" className={fieldClass} defaultValue={programmes[0]?.id ?? ""}>
+                <option value="">None for now</option>
+                {programmes.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
+              <span className="text-xs font-normal text-muted">
+                Starts today. Next: import their people on the People tab; they are enrolled automatically.
+              </span>
             </label>
           </ActionForm>
         </div>

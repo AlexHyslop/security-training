@@ -38,7 +38,13 @@ Read [`SECURITY.md`](SECURITY.md) first. Every change goes through its checklist
   certificates); learner app at `/learn` reached through personal links `/l/…`
 - Daily job (`/api/cron/daily`): usage snapshot, reminders, expired link clean-up
 
-Not yet: invitation emails, removing members, programmes, phishing simulation.
+- Partner console (phase 2): programmes with a 12-month grid, apply to many customers
+  (courses arrive in their month), onboarding that applies a programme to a new
+  customer; "view as" for higher levels (audited); roll-up report, branded monthly
+  report per customer (print to PDF), usage statement with CSV exports; monthly
+  summary email to MSP admins
+
+Not yet: invitation emails, removing members, phishing simulation.
 
 ## Environment variables for email and the daily job
 

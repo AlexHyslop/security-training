@@ -19,6 +19,9 @@ export async function recordAudit(
     actorTenantId: actor.tenantId,
     targetTenantId,
     action,
-    detail: detail ?? null,
+    // While viewing as another tenant, say so in every entry.
+    detail: actor.viewedFrom
+      ? { ...(detail ?? {}), viewedAsBy: actor.viewedFrom.tenantName, viewedAsById: actor.viewedFrom.tenantId }
+      : (detail ?? null),
   });
 }

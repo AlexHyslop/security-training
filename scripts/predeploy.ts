@@ -152,7 +152,7 @@ async function seedAdmin(pool: Pool) {
  */
 async function checkAppLayer(pool: Pool) {
   const { listCustomers } = await import("../src/lib/customers");
-  const { canAccessTenant } = await import("../src/lib/tenancy");
+  const { canAccessTenant, viewAsActor } = await import("../src/lib/tenancy");
   const { listLearners } = await import("../src/lib/training");
 
   const tenantRows = await pool.query<{ id: string; name: string; level: string }>(
@@ -199,6 +199,14 @@ async function checkAppLayer(pool: Pool) {
         if (opened !== mine.has(other.id)) {
           failures.push(`${t.name} → ${other.name}: people list ${opened ? "opened" : "refused"}, expected the opposite`);
         }
+      }
+      // "View as": only into a distributor or MSP strictly beneath.
+      checks++;
+      const viewed = await viewAsActor(actor, other.id);
+      const shouldView =
+        other.id !== t.id && mine.has(other.id) && (other.level === "distributor" || other.level === "msp");
+      if (Boolean(viewed) !== shouldView) {
+        failures.push(`${t.name} → ${other.name}: view as ${viewed ? "allowed" : "refused"}, expected the opposite`);
       }
       checks++;
       const allowed = await canAccessTenant(actor, other.id);

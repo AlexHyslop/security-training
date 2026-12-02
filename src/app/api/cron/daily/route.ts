@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
-import { pruneLinks, sendReminders, snapshotUsage } from "@/lib/jobs";
+import { emailMonthlySummaries, emailNewAssignments, pruneLinks, sendReminders, snapshotUsage } from "@/lib/jobs";
+import { deliverAllProgrammes } from "@/lib/programmes";
 
 /**
  * Daily jobs, called by Vercel Cron (see vercel.json). Vercel sends
@@ -17,8 +18,12 @@ export async function GET(request: Request) {
   if (!ok) return new NextResponse("Unauthorised", { status: 401 });
 
   const usage = await snapshotUsage();
+  const delivered = await deliverAllProgrammes();
+  const invited = await emailNewAssignments(delivered.map((d) => d.id));
   const reminders = await sendReminders();
+  const summaries = await emailMonthlySummaries();
   const pruned = await pruneLinks();
-  console.log(`[cron] usage snapshots ${usage}, reminders ${reminders}, links pruned ${pruned}`);
-  return NextResponse.json({ usage, reminders, pruned });
+  const report = { usage, delivered: delivered.length, invited, reminders, summaries, pruned };
+  console.log(`[cron] ${JSON.stringify(report)}`);
+  return NextResponse.json(report);
 }

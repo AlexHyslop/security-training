@@ -28,6 +28,8 @@ export type Actor = {
   tenantName: string;
   level: TenantLevel;
   role: (typeof memberships.$inferSelect)["role"];
+  /** Set while a higher-level admin is viewing as this tenant ("view as"). */
+  viewedFrom?: { tenantId: string; tenantName: string };
 };
 
 export type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
@@ -93,6 +95,33 @@ export async function resolveActor(userId: string): Promise<Actor | null> {
     level: top.level,
     role: top.role,
   };
+}
+
+/**
+ * "View as": a higher-level admin steps into a distributor or MSP beneath them and
+ * sees exactly what that tenant sees. Returns the viewed actor, or null if the target
+ * is not a distributor/MSP strictly beneath the real actor.
+ */
+export async function viewAsActor(real: Actor, targetTenantId: string): Promise<Actor | null> {
+  if (targetTenantId === real.tenantId) return null;
+  return withTenant(real.tenantId, async (tx) => {
+    const [target] = await tx
+      .select({ id: tenants.id, name: tenants.name, level: tenants.level, status: tenants.status })
+      .from(tenants)
+      .where(and(eq(tenants.id, targetTenantId), inSubtree(tenants.id, real.tenantId)))
+      .limit(1);
+    if (!target || target.status !== "active" || (target.level !== "distributor" && target.level !== "msp")) {
+      return null;
+    }
+    return {
+      userId: real.userId,
+      tenantId: target.id,
+      tenantName: target.name,
+      level: target.level,
+      role: real.role,
+      viewedFrom: { tenantId: real.tenantId, tenantName: real.tenantName },
+    };
+  });
 }
 
 /** Names from the provider down to the actor's tenant, for the breadcrumb. */

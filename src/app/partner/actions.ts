@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { inheritAccent, setAccent } from "@/lib/branding";
 import {
@@ -10,7 +11,9 @@ import {
   parseEmail,
   revokeInvitation,
 } from "@/lib/invitations";
-import { requireActor } from "@/lib/session";
+import { recordAudit } from "@/lib/audit";
+import { applyProgramme, createProgramme, parseStartDate } from "@/lib/programmes";
+import { requireActor, VIEW_AS_COOKIE } from "@/lib/session";
 import {
   addLearner,
   createAssignment,
@@ -20,7 +23,7 @@ import {
   parseDueDate,
   setLearnerStatus,
 } from "@/lib/training";
-import { assertCanAccessTenant, type TenantLevel } from "@/lib/tenancy";
+import { assertCanAccessTenant, type TenantLevel, viewAsActor, withTenant } from "@/lib/tenancy";
 import { createTenant, type LicenceChoice, licenceChoices, setLicence } from "@/lib/tenants";
 import {
   type FormState,
@@ -53,6 +56,10 @@ export async function createCustomerAction(_state: FormState, form: FormData): P
         "licence",
       ),
     });
+    const programmeId = text(form, "programmeId");
+    if (programmeId) {
+      await applyProgramme(actor, parseId(programmeId, "programme"), [id], new Date().toISOString().slice(0, 10));
+    }
   } catch (error) {
     return toFormError(error);
   }
@@ -237,6 +244,78 @@ export async function emailAssignmentAction(_state: FormState, form: FormData): 
       return { error: "Email is not set up yet. Until it is, use “Copy link” on the People page." };
     }
     return { ok: sent === 0 ? "Everyone has finished; nobody to email." : `Emailed ${sent} ${sent === 1 ? "person" : "people"}.` };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+/* ---------- View as ---------- */
+
+export async function startViewAsAction(_state: FormState, form: FormData): Promise<FormState> {
+  const real = await requireActor({ real: true });
+  let tenantId: string;
+  try {
+    tenantId = parseId(text(form, "tenantId"), "partner");
+    const viewed = await viewAsActor(real, tenantId);
+    if (!viewed) throw new UserError("You can only view as a distributor or MSP beneath you.");
+    await withTenant(real.tenantId, (tx) => recordAudit(tx, real, tenantId, "view_as.started", { as: viewed.tenantName }));
+  } catch (error) {
+    return toFormError(error);
+  }
+  (await cookies()).set(VIEW_AS_COOKIE, tenantId, {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
+    sameSite: "strict",
+    path: "/partner",
+    maxAge: 60 * 60 * 4,
+  });
+  revalidatePath("/partner", "layout");
+  redirect("/partner");
+}
+
+export async function stopViewAsAction(): Promise<void> {
+  const actor = await requireActor({ allowWithoutTwoFactor: true });
+  const real = await requireActor({ real: true, allowWithoutTwoFactor: true });
+  if (actor.viewedFrom) {
+    await withTenant(real.tenantId, (tx) =>
+      recordAudit(tx, real, actor.tenantId, "view_as.ended", { as: actor.tenantName }),
+    );
+  }
+  (await cookies()).delete({ name: VIEW_AS_COOKIE, path: "/partner" });
+  revalidatePath("/partner", "layout");
+  redirect("/partner/partners");
+}
+
+/* ---------- Programmes ---------- */
+
+export async function applyProgrammeAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const actor = await requireActor();
+    const programmeId = parseId(text(form, "programmeId"), "programme");
+    const ids = [...new Set(form.getAll("customerId").map((v) => parseId(String(v), "customer")))];
+    for (const id of ids) await assertCanAccessTenant(actor, id);
+    const { applied, skipped, assigned } = await applyProgramme(actor, programmeId, ids, parseStartDate(text(form, "startsOn")));
+    revalidatePath("/partner", "layout");
+    const extra = skipped.length ? ` Skipped: ${skipped.join(", ")}.` : "";
+    return { ok: `Applied to ${applied} ${applied === 1 ? "customer" : "customers"}; ${assigned} courses assigned now.${extra}` };
+  } catch (error) {
+    return toFormError(error);
+  }
+}
+
+export async function createProgrammeAction(_state: FormState, form: FormData): Promise<FormState> {
+  try {
+    const actor = await requireActor();
+    const items: { courseId: string; monthOffset: number }[] = [];
+    for (const [key, value] of form.entries()) {
+      if (key.startsWith("month:") && typeof value === "string" && value !== "") {
+        items.push({ courseId: parseId(key.slice(6), "course"), monthOffset: Number.parseInt(value, 10) });
+      }
+    }
+    const description = text(form, "description").replace(/\s+/g, " ").trim().slice(0, 300);
+    await createProgramme(actor, { name: parseName(text(form, "name")), description, items });
+    revalidatePath("/partner/programmes");
+    return { ok: "Programme created." };
   } catch (error) {
     return toFormError(error);
   }

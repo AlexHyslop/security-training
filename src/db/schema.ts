@@ -281,6 +281,7 @@ export const usageSnapshots = pgTable(
     product: text("product").notNull(),
     month: date("month").notNull(),
     activeUsers: integer("active_users").notNull(),
+    licenceState: licenceState("licence_state"),
   },
   (t) => [
     uniqueIndex("usage_tenant_product_month_idx").on(
@@ -520,4 +521,64 @@ export const learnerLinks = pgTable(
       .defaultNow(),
   },
   (t) => [index("learner_links_learner_idx").on(t.learnerId)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Programmes (phase 2)                                               */
+/* ------------------------------------------------------------------ */
+
+/** A 12-month plan of courses. Inherited downwards like courses. */
+export const programmes = pgTable(
+  "programmes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    ownerTenantId: uuid("owner_tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    name: text("name").notNull(),
+    description: text("description").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("programmes_owner_idx").on(t.ownerTenantId)],
+);
+
+/** One course in a programme, delivered in month 0–11 after the programme starts. */
+export const programmeItems = pgTable(
+  "programme_items",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    programmeId: uuid("programme_id")
+      .notNull()
+      .references(() => programmes.id, { onDelete: "cascade" }),
+    ownerTenantId: uuid("owner_tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    courseId: uuid("course_id")
+      .notNull()
+      .references(() => courses.id),
+    monthOffset: integer("month_offset").notNull(),
+  },
+  (t) => [uniqueIndex("programme_items_programme_course_idx").on(t.programmeId, t.courseId)],
+);
+
+/** A programme running at a customer. Courses are assigned as their month arrives. */
+export const customerProgrammes = pgTable(
+  "customer_programmes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    tenantId: uuid("tenant_id")
+      .notNull()
+      .references(() => tenants.id),
+    programmeId: uuid("programme_id")
+      .notNull()
+      .references(() => programmes.id),
+    startsOn: date("starts_on").notNull(),
+    appliedBy: text("applied_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [uniqueIndex("customer_programmes_tenant_programme_idx").on(t.tenantId, t.programmeId)],
 );

@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { createPartnerAction } from "@/app/partner/actions";
+import { createPartnerAction, startViewAsAction } from "@/app/partner/actions";
 import { ActionForm, fieldClass, labelClass } from "@/components/action-form";
 import { requireActor } from "@/lib/session";
 import { levelLabel, listPartners, possibleParents } from "@/lib/tenants";
@@ -33,12 +33,13 @@ export default async function PartnersPage() {
               <th className="px-5 py-3 font-medium">Type</th>
               <th className="px-5 py-3 font-medium">Under</th>
               <th className="px-5 py-3 font-medium">Customers</th>
+              <th className="px-5 py-3 font-medium" />
             </tr>
           </thead>
           <tbody>
             {partners.length === 0 ? (
               <tr>
-                <td colSpan={4} className="px-5 py-8 text-center text-muted">
+                <td colSpan={5} className="px-5 py-8 text-center text-muted">
                   No partners yet.
                 </td>
               </tr>
@@ -51,6 +52,13 @@ export default async function PartnersPage() {
                 </td>
                 <td className="px-5 py-3 text-muted">{p.parentName ?? "—"}</td>
                 <td className="px-5 py-3">{p.customers}</td>
+                <td className="px-5 py-3">
+                  {!actor.viewedFrom ? (
+                    <ActionForm action={startViewAsAction} submitLabel="View as" pendingLabel="Opening…" tone="secondary" className="flex flex-col items-end gap-2">
+                      <input type="hidden" name="tenantId" value={p.id} />
+                    </ActionForm>
+                  ) : null}
+                </td>
               </tr>
             ))}
           </tbody>
