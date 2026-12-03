@@ -10,7 +10,7 @@ export default function robots(): MetadataRoute.Robots {
   const production = process.env.VERCEL_ENV === "production";
   return {
     rules: production
-      ? [{ userAgent: "*", allow: ["/", "/partners", "/security"], disallow: ["/partner$", "/partner/", "/learn", "/l/", "/p/", "/invite/", "/api/", "/sign-in"] }]
+      ? [{ userAgent: "*", allow: ["/", "/partners"], disallow: ["/partner$", "/partner/", "/learn", "/l/", "/p/", "/invite/", "/api/", "/sign-in"] }]
       : // Preview deployments are never indexed.
         [{ userAgent: "*", disallow: "/" }],
     sitemap: production ? `${appBaseURL()}/sitemap.xml` : undefined,

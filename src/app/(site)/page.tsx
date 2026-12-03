@@ -165,9 +165,6 @@ export default function HomePage() {
                 </li>
               ))}
             </ul>
-            <Link href="/security" className="mt-6 inline-block rounded text-[15px] underline decoration-rim underline-offset-[6px] hover:decoration-signal focus-visible:outline-2 focus-visible:outline-signal">
-              How we look after your customers&apos; data
-            </Link>
           </div>
         </div>
       </section>
@@ -182,7 +179,7 @@ export default function HomePage() {
               ["Will practice emails get past my customers' email filter?", "Each customer has a delivery checklist of what to allowlist. Visits from link scanners are recorded separately, so they never count as clicks."],
               ["How do staff get their training?", "By email, with a personal link. There is no password; each link expires after 30 days and every reminder carries a fresh one."],
               ["Can I try it before selling it?", "Yes. Partners get a free licence for their own staff, and customers can start on a trial that ends on its own."],
-              ["Where is the data kept?", "In London, for both the database and the application. The security page has the detail."],
+              ["Where is the data kept?", "In London, for both the database and the application."],
             ].map(([q, a]) => (
               <details key={q} className="group border-b border-rim">
                 <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-[17px] font-medium focus-visible:outline-2 focus-visible:outline-signal [&::-webkit-details-marker]:hidden">

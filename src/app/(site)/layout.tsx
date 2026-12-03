@@ -11,7 +11,6 @@ const links = [
   { href: "/#training", label: "Training" },
   { href: "/#phishing", label: "Phishing tests" },
   { href: "/partners", label: "For partners" },
-  { href: "/security", label: "Security" },
 ];
 
 export default function SiteLayout({ children }: { children: ReactNode }) {
